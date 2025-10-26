@@ -1,0 +1,38 @@
+SUMMARY OF ALL THE DATA
+=========================
+Generated on: 2025-10-26 19:59:21
+
+Total records: 1,000,000
+Pages available: 9
+Unique user profiles: 2304
+
+Purchase Statistics:
+  Total purchase transactions: 7,070
+  Total money spent: ¥510,321.70
+  Average spend per user: ¥221.49
+  Maximum spend per user: ¥8,167.00
+  Median spend per user: ¥0.00
+
+Engagement Statistics:
+  Total clicks: 1,266,008
+  Total added to cart: 166,615
+  Total added to favorites: 82,801
+  Clicks per user (avg): 549.48
+  Purchases per user (avg): 3.07
+
+Top 5 Active Hours (by clicks):
+  Hour 2: 969838 clicks
+  Hour 1: 289989 clicks
+  Hour 0: 6181 clicks
+
+Top 5 Most Active User Demographics (age_level, gender, purchase_power):
+  (4, 0, 22): 7133 total actions
+  (4, 0, 21): 6323 total actions
+  (3, 0, 22): 6026 total actions
+  (3, 0, 21): 5819 total actions
+  (4, 0, 15): 5657 total actions
+
+Item-Level Statistics (average over all items):
+  Predicted CTR (avg): 0.0305
+  Predicted CVR (avg): 0.0070
+  Predicted Price (avg): ¥248.38

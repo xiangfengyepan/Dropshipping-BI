@@ -1,5 +1,6 @@
 import numpy as np
 from datetime import datetime
+import os
 
 # Quick dataset summary
 def summarize_dataset(df, sample=0):
@@ -207,12 +208,13 @@ def analyze_hourly_activity(df):
     print(hourly.sort_index())
 
 def summarize_findings(df,output_path="summary_report.txt"):
+    os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
+
     total_rows = len(df)
     total_pages = df["page_id"].nunique()
     total_users = df[["age_level", "gender", "purchase_power"]].drop_duplicates().shape[0]
-    active_hours = sorted(df["hour"].unique())
-
-    # Aggregate behaviors
+    
+    # Engagement & purchases
     total_clicks = df["is_clicked"].apply(np.sum).sum()
     total_carts = df["added_to_cart"].apply(np.sum).sum()
     total_favs = df["added_to_fav"].apply(np.sum).sum()
@@ -220,30 +222,64 @@ def summarize_findings(df,output_path="summary_report.txt"):
     total_spent = df["purchase_amount"].apply(np.sum).sum()
     avg_spent_per_user = total_spent / max(total_users, 1)
 
+    # Hourly activity
+    hour_activity = df.groupby("hour", group_keys=False)["is_clicked"].apply(lambda x: x.apply(np.sum).sum())
+    top_hours = hour_activity.sort_values(ascending=False).head(5)
+
+    # Top user demographics by activity (clicks + purchases)
+    df["total_actions"] = df["is_clicked"].apply(np.sum) + df["purchase_amount"].apply(lambda x: np.sum(x>0))
+    top_users = df.groupby(["age_level","gender","purchase_power"])["total_actions"].sum().sort_values(ascending=False).head(5)
+
+    # Item-level statistics
+    avg_pred_ctr = np.mean([np.mean(x) if len(x)>0 else 0 for x in df["pred_ctr"]])
+    avg_pred_cvr = np.mean([np.mean(x) if len(x)>0 else 0 for x in df["pred_cvr"]])
+    avg_pred_price = np.mean([np.mean(x) if len(x)>0 else 0 for x in df["price_pred"]])
+
+    # Compose lines
     lines = [
         "SUMMARY OF ALL THE DATA",
         "=========================",
         f"Generated on: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
         "",
-        f"Total records analyzed: {total_rows:,}",
+        f"Total records: {total_rows:,}",
         f"Pages available: {total_pages}",
         f"Unique user profiles: {total_users}",
-        f"Active hours observed: {active_hours}",
         "",
         "Purchase Statistics:",
         f"  Total purchase transactions: {total_purchases:,}",
         f"  Total money spent: ¥{total_spent:,.2f}",
         f"  Average spend per user: ¥{avg_spent_per_user:,.2f}",
+        f"  Maximum spend per user: ¥{df['purchase_amount'].apply(np.sum).max():,.2f}",
+        f"  Median spend per user: ¥{np.median(df['purchase_amount'].apply(np.sum)):.2f}",
         "",
         "Engagement Statistics:",
         f"  Total clicks: {total_clicks:,}",
         f"  Total added to cart: {total_carts:,}",
         f"  Total added to favorites: {total_favs:,}",
-        ""
+        f"  Clicks per user (avg): {total_clicks / max(total_users,1):.2f}",
+        f"  Purchases per user (avg): {total_purchases / max(total_users,1):.2f}",
+        "",
+        "Top 5 Active Hours (by clicks):",
     ]
 
+    for hour, val in top_hours.items():
+        lines.append(f"  Hour {hour}: {val} clicks")
+
+    lines.append("")
+    lines.append("Top 5 Most Active User Demographics (age_level, gender, purchase_power):")
+    for idx, val in top_users.items():
+        lines.append(f"  {idx}: {val} total actions")
+
+    lines.append("")
+    lines.append("Item-Level Statistics (average over all items):")
+    lines.append(f"  Predicted CTR (avg): {avg_pred_ctr:.4f}")
+    lines.append(f"  Predicted CVR (avg): {avg_pred_cvr:.4f}")
+    lines.append(f"  Predicted Price (avg): ¥{avg_pred_price:.2f}")
+    # Save to file
+    summary_text = "\n".join(lines)
     with open(output_path, "w", encoding="utf-8") as f:
-        f.write("\n".join(lines))
+        f.write(summary_text)
 
     print(f"\nSummary saved successfully to '{output_path}'")
+    return summary_text
 
