@@ -3,7 +3,6 @@ from datetime import datetime
 
 # Quick dataset summary
 def summarize_dataset(df, sample=0):
-    """Print a quick overview of dataset content."""
     print("\n=== Dataset Overview ===")
     print(f"Total records: {len(df)}")
     print(f"Columns: {list(df.columns)}")
@@ -22,11 +21,6 @@ def summarize_dataset(df, sample=0):
               "Purchase sum:", np.sum(row['purchase_amount']))
         
 def describe_user_request(row):
-    """
-    Print a detailed description of a single user request (row) 
-    from the Alibaba dataset.
-    """
-
     print("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
     print(f"Page Info")
     print(f"  • Page ID: {row['page_id']}")
@@ -67,10 +61,6 @@ def describe_user_request(row):
     print("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
 
 def describe_dataset_ranges(df):
-    """
-    Prints comprehensive statistics for each column in the dataset.
-    Handles both scalar and list-based columns, with outlier detection.
-    """
     print("\n=== Dataset Column Statistics ===")
 
     for col in df.columns:
@@ -131,9 +121,6 @@ def describe_dataset_ranges(df):
 
 # Alternative version with more detailed outlier handling
 def describe_dataset_detailed(df, outlier_threshold=99.9):
-    """
-    More detailed version with configurable outlier threshold.
-    """
     print(f"\n=== Dataset Statistics (outlier_threshold={outlier_threshold}%) ===")
 
     for col in df.columns:
@@ -174,9 +161,6 @@ def describe_dataset_detailed(df, outlier_threshold=99.9):
                     
 
 def analyze_user_activity(df):
-    """
-    Analyze user activity intensity — how interactive or valuable users are.
-    """
     print("\n=== User Activity Summary ===")
 
     # Total and average actions per request
@@ -205,9 +189,6 @@ def analyze_user_activity(df):
         print(high_spenders["purchase_amount"].apply(np.sum).sort_values(ascending=False).head(5))
 
 def analyze_hourly_activity(df):
-    """
-    Show which hours users are most active (clicks, purchases, etc.).
-    """
     print("\n=== Hourly User Activity ===")
 
     # Count activity per hour
@@ -226,9 +207,6 @@ def analyze_hourly_activity(df):
     print(hourly.sort_index())
 
 def summarize_findings(df,output_path="summary_report.txt"):
-    """
-    Generate a clean summary of key statistics from the dataset.
-    """
     total_rows = len(df)
     total_pages = df["page_id"].nunique()
     total_users = df[["age_level", "gender", "purchase_power"]].drop_duplicates().shape[0]

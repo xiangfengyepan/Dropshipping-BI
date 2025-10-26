@@ -4,7 +4,6 @@ from tqdm import tqdm
 
 # Helper functions
 def parse_list(value, dtype=float):
-    """Parse a comma-separated string into a numpy array."""
     if pd.isna(value) or value == "":
         return np.array([], dtype=dtype)
     try:
@@ -13,12 +12,7 @@ def parse_list(value, dtype=float):
         return np.array([], dtype=dtype)
 
 # Load dataset efficiently
-def load_dataset(path, chunksize=10000, chunk_to_extract=None):
-    """
-    Load Alibaba dataset in chunks with a progress bar.
-    If chunk_to_extract is specified, only loads that many chunks.
-    """
-
+def load_alibaba_dataset(path, chunksize=10000, chunk_to_extract=None):
     col_names = [
         'page_id', 'hour', 'age_level', 'gender', 'purchase_power',
         'position_list', 'pred_ctr', 'pred_cvr', 'price_pred',

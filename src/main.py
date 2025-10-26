@@ -5,16 +5,16 @@ import agent_node as agent
 
 def main():    
     # Path to your dataset file
-    DATASET_PATH = "../dataset/alibaba_dataset.csv"  
+    ALIBABA_DATASET_PATH = "../dataset/alibaba_dataset.csv"  
 
     # Load the data with timing
     start_time = time.time()
     try:
-        df = dl.load_dataset(DATASET_PATH, chunksize=1000, chunk_to_extract=1)
+        df = dl.load_alibaba_dataset(ALIBABA_DATASET_PATH, chunksize=1000, chunk_to_extract=5)
         end_time = time.time()
         print(f"Data loaded successfully in {end_time - start_time:.2f} seconds!")
     except FileNotFoundError:
-        print(f"Dataset file not found: {DATASET_PATH}")
+        print(f"Dataset file not found: {ALIBABA_DATASET_PATH}")
     except Exception as e:
         print(f"Error loading data: {e}")
         

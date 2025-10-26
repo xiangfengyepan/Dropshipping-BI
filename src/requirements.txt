@@ -1,5 +1,7 @@
 pandas
 numpy
 tqdm
+dotenv
+google-generativeai
 
 

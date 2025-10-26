@@ -1,10 +1,9 @@
 import os
 from dotenv import load_dotenv
 import google.generativeai as genai
-import pandas as pd
 
-# === 1️⃣ Load environment variables ===
-load_dotenv()  # loads .env file in the same directory
+# === Load environment variables ===
+load_dotenv()
 API_KEY = os.getenv("GOOGLE_API_KEY")
 if not API_KEY:
     raise ValueError("API key not found. Set GOOGLE_API_KEY in your .env file.")
@@ -12,44 +11,27 @@ if not API_KEY:
 # Configure Gemini API
 genai.configure(api_key=API_KEY)
 
+GEMINI_MODEL = "gemini-2.5-flash"
 
-# === 3️⃣ Helper function to summarize dataset for prompts ===
-def summarize_dataset_for_prompt(df: pd.DataFrame, n=5) -> str:
-    """Return a textual summary of the first n rows."""
-    summary = []
-    for i, row in df.head(n).iterrows():
-        summary.append(
-            f"Row {i}: user(age={row.age_level}, gender={row.gender}, power={row.purchase_power}), "
-            f"page={row.page_id}, hour={row.hour}, clicks={row.is_clicked}, carts={row.added_to_cart}, "
-            f"purchases={row.purchase_amount}, terminal={row.is_terminal}"
-        )
-    return "\n".join(summary)
+def query_gemini(prompt: str, model: str = GEMINI_MODEL) -> str:
+    try:
+        g_model = genai.GenerativeModel(model)
+        response = g_model.generate_content(prompt)
+        return response.text
+    except Exception as e:
+        return f"[ERROR] Gemini API call failed: {e}"
 
-# === 4️⃣ Gemini query function ===
-def query_gemini(prompt: str, modelStr: str = "gemini-2.5-flash") -> str:
-    """
-    Send a prompt to Gemini API and return the generated text.
-    """
-    model = genai.GenerativeModel(modelStr)
-    response = model.generate_content(prompt)
-    return response.text
 
-# === 5️⃣ Simple BI Agent interface ===
-def bi_agent(df: pd.DataFrame, question: str) -> str:
-    """
-    Use Gemini to answer a BI question based on the dataset.
-    """
-    # Summarize first few rows for context
-    dataset_summary = summarize_dataset_for_prompt(df, n=10)
-    
-    # Build full prompt
-    full_prompt = (
-        f"You are a data analyst. Answer the following BI question based on the dataset below:\n\n"
-        f"Dataset summary:\n{dataset_summary}\n\n"
-        f"Question: {question}\n"
-        f"Answer concisely with insights and numbers if possible."
+def bi_agent(dataset_summary: str, question: str, model: str = GEMINI_MODEL) -> str:
+    prompt = (
+        "You are a senior business data analyst.\n\n"
+        "The dataset summary is provided below. Carefully read it and reason step by step.\n"
+        "Focus on trends, top-performing metrics, anomalies, and user behavior patterns.\n"
+        "Provide clear, concise insights with numbers, percentages, or rankings when possible.\n"
+        "Format your answer with bullet points for readability.\n\n"
+        f"=== Dataset Summary ===\n{dataset_summary}\n\n"
+        f"=== BI Question ===\n{question}\n\n"
+        "Answer:"
     )
-    
-    return query_gemini(full_prompt)
 
-
+    return query_gemini(prompt, model=model)

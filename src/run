@@ -33,11 +33,7 @@ else
 fi
 
 # Run main.py
-if [ -f main.py ]; then
-    echo "🔹 Running main.py..."
-    python main.py
-else
-    echo "⚠️ main.py not found in current directory."
-fi
+echo "🔹 Running main.py..."
+python main.py
 
 echo "✅ All done!"
