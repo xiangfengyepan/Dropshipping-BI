@@ -116,9 +116,9 @@ def describe_user_request(row):
     print()
 
     print("🎯 User Actions")
-    clicks = sum(row['is_click'])
-    carts = sum(row['is_cart'])
-    favs = sum(row['is_fav'])
+    clicks = sum(row['is_clicked'])
+    carts = sum(row['added_to_cart'])
+    favs = sum(row['added_to_fav'])
     purchases = sum(1 for v in row['purchase_amount'] if v > 0)
     print(f"  • Clicked Items: {clicks}")
     print(f"  • Added to Cart: {carts}")
@@ -244,3 +244,70 @@ def describe_dataset_detailed(df, outlier_threshold=99.9):
                           f"outliers={stats['outliers']} ({stats['outlier_pct']:.1f}%)")
                     
     print("\n✅ Done — Detailed statistics printed.")
+
+# --------------------------
+# Behavioral Insights
+# --------------------------
+def user_behavior_insights(df):
+    """
+    Compute high-level behavioral metrics from the Alibaba dataset.
+    This helps verify that the data extraction is working correctly.
+    """
+    print("\n=== 🧩 User Behavior Insights ===")
+
+    # Average engagement metrics
+    click_rate = df["is_click"].apply(lambda x: np.mean(x) if len(x) > 0 else 0).mean() * 100
+    cart_rate = df["is_cart"].apply(lambda x: np.mean(x) if len(x) > 0 else 0).mean() * 100
+    fav_rate = df["is_fav"].apply(lambda x: np.mean(x) if len(x) > 0 else 0).mean() * 100
+
+    print(f"🖱️  Click-through rate: {click_rate:.2f}%")
+    print(f"🛒  Add-to-cart rate:   {cart_rate:.2f}%")
+    print(f"⭐  Favorite rate:      {fav_rate:.2f}%")
+
+    # Click-to-cart ratio (conversion efficiency)
+    total_clicks = df["is_click"].apply(np.sum).sum()
+    total_carts = df["is_cart"].apply(np.sum).sum()
+    click_to_cart_ratio = (total_carts / total_clicks * 100) if total_clicks > 0 else 0
+    print(f"📈  Cart per Click Ratio: {click_to_cart_ratio:.2f}%")
+
+    # Average number of products per page
+    avg_items = df["position_list"].apply(len).mean()
+    print(f"📦  Avg. items per page: {avg_items:.1f}")
+
+    # Peak browsing hours
+    hour_distribution = df["hour"].value_counts(normalize=True) * 100
+    print("\n🕓 Hourly Activity Distribution (%):")
+    print(hour_distribution.sort_index())
+
+    print("\n✅ Done — Behavioral metrics computed.")
+
+def analyze_user_activity(df):
+    """
+    Analyze user activity intensity — how interactive or valuable users are.
+    """
+    print("\n=== 🧍 User Activity Summary ===")
+
+    # Total and average actions per request
+    total_clicks = df["is_click"].apply(np.sum).sum()
+    total_carts = df["is_cart"].apply(np.sum).sum()
+    total_favs = df["is_fav"].apply(np.sum).sum()
+    total_spend = df["purchase_amount"].apply(np.sum).sum()
+
+    print(f"🖱️ Total Clicks: {total_clicks:,}")
+    print(f"🛒 Total Added to Cart: {total_carts:,}")
+    print(f"⭐ Total Favorites: {total_favs:,}")
+    print(f"💰 Total Spend (Yuan): {total_spend:,.2f}")
+
+    # Average per user request
+    avg_clicks = df["is_click"].apply(np.sum).mean()
+    avg_spend = df["purchase_amount"].apply(np.sum).mean()
+    print(f"\n📊 Average Clicks per Request: {avg_clicks:.2f}")
+    print(f"💳 Average Spend per Request: {avg_spend:.2f}")
+
+    # Identify “high spenders”
+    high_spenders = df[df["purchase_amount"].apply(np.sum) > 100]
+    print(f"\n💎 High Spenders (spend > 100 Yuan): {len(high_spenders)} users ({len(high_spenders)/len(df)*100:.2f}%)")
+
+    if len(high_spenders) > 0:
+        print("\nTop 5 Highest Spenders:")
+        print(high_spenders["purchase_amount"].apply(np.sum).sort_values(ascending=False).head(5))

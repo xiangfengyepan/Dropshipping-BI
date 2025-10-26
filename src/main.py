@@ -22,6 +22,8 @@ def main():
     
     describe_dataset_ranges(df)
     describe_dataset_detailed(df)
+    user_behavior_insights(df)
+    analyze_user_activity(df)
 
     
 if __name__ == "__main__":
