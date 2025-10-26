@@ -161,52 +161,6 @@ def describe_dataset_detailed(df, outlier_threshold=99.9):
                           f"outliers={stats['outliers']} ({stats['outlier_pct']:.1f}%)")
                     
 
-def analyze_user_activity(df):
-    print("\n=== User Activity Summary ===")
-
-    # Total and average actions per request
-    total_clicks = df["is_clicked"].apply(np.sum).sum()
-    total_carts = df["added_to_cart"].apply(np.sum).sum()
-    total_favs = df["added_to_fav"].apply(np.sum).sum()
-    total_spend = df["purchase_amount"].apply(np.sum).sum()
-
-    print(f"Total Clicks: {total_clicks:,}")
-    print(f"Total Added to Cart: {total_carts:,}")
-    print(f"Total Favorites: {total_favs:,}")
-    print(f"Total Spend (Yuan): {total_spend:,.2f}")
-
-    # Average per user request
-    avg_clicks = df["is_clicked"].apply(np.sum).mean()
-    avg_spend = df["purchase_amount"].apply(np.sum).mean()
-    print(f"\nAverage Clicks per Request: {avg_clicks:.2f}")
-    print(f"Average Spend per Request: {avg_spend:.2f}")
-
-    # Identify “high spenders”
-    high_spenders = df[df["purchase_amount"].apply(np.sum) > 100]
-    print(f"\nHigh Spenders (spend > 100 Yuan): {len(high_spenders)} users ({len(high_spenders)/len(df)*100:.2f}%)")
-
-    if len(high_spenders) > 0:
-        print("\nTop 5 Highest Spenders:")
-        print(high_spenders["purchase_amount"].apply(np.sum).sort_values(ascending=False).head(5))
-
-def analyze_hourly_activity(df):
-    print("\n=== Hourly User Activity ===")
-
-    # Count activity per hour
-    df["total_clicks"] = df["is_clicked"].apply(np.sum)
-    df["total_spend"] = df["purchase_amount"].apply(np.sum)
-    
-    hourly = df.groupby("hour").agg({
-        "total_clicks": "sum",
-        "total_spend": "sum",
-        "page_id": "count"
-    }).rename(columns={"page_id": "requests"})
-
-    hourly["click_rate"] = hourly["total_clicks"] / hourly["requests"]
-    hourly["avg_spend"] = hourly["total_spend"] / hourly["requests"]
-
-    print(hourly.sort_index())
-
 def summarize_findings(df,output_path="summary_report.txt"):
     os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
 

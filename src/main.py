@@ -10,7 +10,7 @@ def main():
     # Load the data with timing
     start_time = time.time()
     try:
-        df = dl.load_alibaba_dataset(ALIBABA_DATASET_PATH, chunksize=1000, chunk_to_extract=1000)
+        df = dl.load_alibaba_dataset(ALIBABA_DATASET_PATH, chunksize=1000, chunk_to_extract=5)
         end_time = time.time()
         print(f"Data loaded successfully in {end_time - start_time:.2f} seconds!")
     except FileNotFoundError:
@@ -20,8 +20,6 @@ def main():
         
     # describe_dataset_ranges(df)
     # describe_dataset_detailed(df)
-    # analyze_user_activity(df)
-    # analyze_hourly_activity(df)
     summary = da.summarize_findings(df,output_path="summary_report.txt")
 
 
