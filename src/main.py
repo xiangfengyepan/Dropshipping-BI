@@ -10,17 +10,19 @@ def main():
     # Load the data with timing
     start_time = time.time()
     try:
-        df = load_dataset(dataset_file, chunksize=1000, chunk_to_extract=1)
+        df = load_dataset(dataset_file, chunksize=1000, chunk_to_extract=100)
         end_time = time.time()
         print(f"✅ Data loaded successfully in {end_time - start_time:.2f} seconds!")
-        
-        print("Here are summary of the dataset:")
-        describe_user_request(df.iloc[0])
-
     except FileNotFoundError:
         print(f"❌ Dataset file not found: {dataset_file}")
     except Exception as e:
         print(f"❌ Error loading data: {e}")
+        
+    print("Here are summary of the dataset:")
+    
+    describe_dataset_ranges(df)
+    describe_dataset_detailed(df)
+
     
 if __name__ == "__main__":
     main()

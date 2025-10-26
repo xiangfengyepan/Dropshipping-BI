@@ -27,24 +27,23 @@ The dataset is designed for **reinforcement learning (RL)**-based recommender sy
 
 ## 🧭 Overall Structure
 
-| Column | Name | Description |
-|:------:|:-----|:-------------|
-| 1 | `page_id` | ID of the returned page for the current request. Ranges from **0 to 11**. Each page contains **50 items**. |
-| 2 | `hour` | The hour (0–23) when the user launched the request. Example: `2` = 2 AM, `14` = 2 PM. |
-| 3 | `age_level` | Encoded user age level. |
-| 4 | `gender` | Encoded gender (e.g., 0 = unknown, 1 = male, 2 = female). |
-| 5 | `purchase_power` | Encoded purchasing power level of the user. |
-| 6 | `position_list` | List of item positions (0–600). Represents display positions across 12 pages × 50 items each. |
-| 7 | `pred_ctr` | Predicted Click-Through Rate (CTR) for each item (float values). |
-| 8 | `pred_cvr` | Predicted Conversion Rate (CVR) for each item. |
-| 9 | `price_pred` | Predicted price for each item (in Yuan). |
-| 10 | `is_click` | Binary list (0/1) — whether each item was clicked. |
-| 11 | `is_cart` | Binary list (0/1) — whether each item was added to cart. |
-| 12 | `is_fav` | Binary list (0/1) — whether each item was added to wishlist. |
-| 13 | `purchase_amount` | List of purchase amounts per item (float). Example: `0.0` = not purchased, `12.0` = purchased for 12 Yuan. |
-| 14 | `extra_feature` | Optional item-level feature that can be used as one dimension of the **state vector** in RL. |
-| 15 | `is_terminal` | Indicates whether this page is the **last page** browsed by the user (1 = True, 0 = False). |
-
+| Column | Example Value | Description | Range |
+|--------|---------------|-------------|-------|
+| page_id | 4 | Page 4 out of 12 | 0-8 |
+| hour | 14 | User browsed at 2 PM | 0-2 |
+| age_level | 3 | User age group | 0-7 |
+| gender | 1 | Male | 0-11 |
+| purchase_power | 5 | High purchasing power | 0-23 |
+| position_list | [0, 1, 2, 3, 4, ...] | Positions of the 50 items | 0.0000-599.0000 |
+| pred_ctr | [0.012, 0.008, 0.014, ...] | Predicted click probabilities | 0.0000-0.9999 |
+| pred_cvr | [0.004, 0.001, 0.006, ...] | Predicted conversion rates | 0.0000-0.9687 |
+| price_pred | [19.9, 49.0, 10.0, ...] | Predicted item prices | 0.0000-99999999.0000 |
+| is_click | [0, 1, 0, ...] | Clicked items | 0.0000-1.0000 |
+| is_cart | [0, 0, 1, ...] | Added to cart | 0.0000-1.0000 |
+| is_fav | [0, 0, 1, ...] | Added to wishlist | 0.0000-1.0000 |
+| purchase_amount | [0.0, 0.0, 12.0, ...] | Purchase amounts | 0.0000-8167.0000 |
+| extra_feature | [0.45, 0.12, 0.22, ...] | Optional feature | 0.0000-4.0000 |
+| is_terminal | 1 | This is the last page browsed | 0-0 |
 ---
 
 ## 💡 RL Perspective
