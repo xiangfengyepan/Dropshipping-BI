@@ -20,7 +20,7 @@ def summarize_dataset_for_prompt(df: pd.DataFrame, n=5) -> str:
     for i, row in df.head(n).iterrows():
         summary.append(
             f"Row {i}: user(age={row.age_level}, gender={row.gender}, power={row.purchase_power}), "
-            f"page={row.page_id}, hour={row.hour}, clicks={row.is_click}, carts={row.is_cart}, "
+            f"page={row.page_id}, hour={row.hour}, clicks={row.is_clicked}, carts={row.added_to_cart}, "
             f"purchases={row.purchase_amount}, terminal={row.is_terminal}"
         )
     return "\n".join(summary)

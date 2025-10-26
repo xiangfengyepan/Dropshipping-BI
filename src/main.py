@@ -1,5 +1,5 @@
 import time
-from data_extraction import *
+from data_extraction_node import *
 from langgraph_bi_agent_node import bi_agent
 
 def main():    
@@ -9,7 +9,7 @@ def main():
     # Load the data with timing
     start_time = time.time()
     try:
-        df = load_dataset(DATASET_PATH, chunksize=1000, chunk_to_extract=100)
+        df = load_dataset(DATASET_PATH, chunksize=1000, chunk_to_extract=1)
         end_time = time.time()
         print(f"Data loaded successfully in {end_time - start_time:.2f} seconds!")
     except FileNotFoundError:
@@ -17,15 +17,12 @@ def main():
     except Exception as e:
         print(f"Error loading data: {e}")
         
-    print("Here is the summary of the dataset:")
-    
-    # shows results in the terminal
-    describe_dataset_ranges(df)
-    describe_dataset_detailed(df)
+    # print("Here is the summary of the dataset:")    
+    # describe_dataset_ranges(df)
+    # describe_dataset_detailed(df)
 
     print("🚀 Alibaba BI Agent started with Gemini API")
 
-    df = load_dataset(DATASET_PATH, chunk_to_extract=5)
     answer = bi_agent(df, "Which pages have the highest average predicted CTR?")
 
     print(answer)
