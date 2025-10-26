@@ -22,11 +22,10 @@ def main():
     # describe_dataset_detailed(df)
     # analyze_user_activity(df)
     # analyze_hourly_activity(df)
-    # summarize_findings(df)
 
 
     print("Alibaba BI Agent started with Gemini API")
-    answer = agent.bi_agent(df, "Which pages have the highest average predicted CTR?")
+    answer = agent.bi_agent(df, "Which pages have the highest average predicted CTR ()?")
     print(answer)
 
     
