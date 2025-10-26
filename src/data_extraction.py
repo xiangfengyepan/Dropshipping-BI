@@ -2,10 +2,10 @@
 import pandas as pd
 import numpy as np
 from tqdm import tqdm
+from datetime import datetime
 
-# --------------------------
+
 # Helper functions
-# --------------------------
 def parse_list(value, dtype=float):
     """Parse a comma-separated string into a numpy array."""
     if pd.isna(value) or value == "":
@@ -15,9 +15,7 @@ def parse_list(value, dtype=float):
     except Exception:
         return np.array([], dtype=dtype)
 
-# --------------------------
 # Load dataset efficiently
-# --------------------------
 def load_dataset(path, chunksize=10000, chunk_to_extract=None):
     """
     Load Alibaba dataset in chunks with a progress bar.
@@ -27,11 +25,11 @@ def load_dataset(path, chunksize=10000, chunk_to_extract=None):
     col_names = [
         'page_id', 'hour', 'age_level', 'gender', 'purchase_power',
         'position_list', 'pred_ctr', 'pred_cvr', 'price_pred',
-        'is_click', 'is_cart', 'is_fav', 'purchase_amount',
+        'is_clicked', 'added_to_cart', 'added_to_fav', 'purchase_amount',
         'extra_feature', 'is_terminal'
     ]
 
-    list_columns_int = ['position_list', 'is_click', 'is_cart', 'is_fav']
+    list_columns_int = ['position_list', 'is_clicked', 'added_to_cart', 'added_to_fav']
     list_columns_float = ['pred_ctr', 'pred_cvr', 'price_pred', 'purchase_amount', 'extra_feature']
 
     df_list = []
@@ -44,7 +42,7 @@ def load_dataset(path, chunksize=10000, chunk_to_extract=None):
     # If chunk_to_extract specified, cap total_chunks for tqdm
     chunks_to_load = min(total_chunks, chunk_to_extract) if chunk_to_extract else total_chunks
 
-    print(f"📄 Total lines: {total_lines:,} | Each chunk: {chunksize:,} rows | "
+    print(f"Total lines: {total_lines:,} | Each chunk: {chunksize:,} rows | "
           f"Planned load: {chunks_to_load} / {total_chunks} chunks")
 
     # Read CSV in chunks
@@ -68,9 +66,7 @@ def load_dataset(path, chunksize=10000, chunk_to_extract=None):
     df = pd.concat(df_list, ignore_index=True)
     return df
 
-# --------------------------
 # Quick dataset summary
-# --------------------------
 def summarize_dataset(df, sample=0):
     """Print a quick overview of dataset content."""
     print("\n=== Dataset Overview ===")
@@ -85,9 +81,9 @@ def summarize_dataset(df, sample=0):
         print(f"First page has {len(row['position_list'])} items")
 
         print("\nSample reward info (click/cart/fav/purchase sum):")
-        print("Clicks:", np.sum(row['is_click']),
-              "Carts:", np.sum(row['is_cart']),
-              "Favs:", np.sum(row['is_fav']),
+        print("Clicks:", np.sum(row['is_clicked']),
+              "Carts:", np.sum(row['added_to_cart']),
+              "Favs:", np.sum(row['added_to_fav']),
               "Purchase sum:", np.sum(row['purchase_amount']))
         
 def describe_user_request(row):
@@ -97,7 +93,7 @@ def describe_user_request(row):
     """
 
     print("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
-    print(f"🧭 Page Info")
+    print(f"Page Info")
     print(f"  • Page ID: {row['page_id']}")
     print(f"  • Hour: {row['hour']}h (24h format)")
     print()
@@ -108,17 +104,17 @@ def describe_user_request(row):
     print(f"  • Purchase Power: {row['purchase_power']}")
     print()
 
-    print("📦 Item-Level Features (50 items expected)")
+    print("Item Level Features (50 items expected)")
     print(f"  • Positions: {len(row['position_list'])} items")
     print(f"  • Pred CTR (first 3): {row['pred_ctr'][:3]}")
     print(f"  • Pred CVR (first 3): {row['pred_cvr'][:3]}")
     print(f"  • Price Pred (first 3): {row['price_pred'][:3]}")
     print()
 
-    print("🎯 User Actions")
-    clicks = sum(row['is_click'])
-    carts = sum(row['is_cart'])
-    favs = sum(row['is_fav'])
+    print("User Actions")
+    clicks = sum(row['is_clicked'])
+    carts = sum(row['added_to_cart'])
+    favs = sum(row['added_to_fav'])
     purchases = sum(1 for v in row['purchase_amount'] if v > 0)
     print(f"  • Clicked Items: {clicks}")
     print(f"  • Added to Cart: {carts}")
@@ -127,11 +123,11 @@ def describe_user_request(row):
     print(f"  • Purchase Amounts (first 3): {row['purchase_amount'][:3]}")
     print()
 
-    print("📊 Optional Extra Feature")
+    print("Optional Extra Feature")
     print(f"  • Extra Feature (first 3): {row['extra_feature'][:3]}")
     print()
 
-    print("🏁 Terminal Flag")
+    print("Terminal Flag")
     print(f"  • Is Terminal Page: {bool(row['is_terminal'])}")
     print("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
 
@@ -140,7 +136,7 @@ def describe_dataset_ranges(df):
     Prints comprehensive statistics for each column in the dataset.
     Handles both scalar and list-based columns, with outlier detection.
     """
-    print("\n=== 🔍 Dataset Column Statistics ===")
+    print("\n=== Dataset Column Statistics ===")
 
     for col in df.columns:
         sample = df.iloc[0][col]
@@ -198,14 +194,12 @@ def describe_dataset_ranges(df):
                 top_freq = (df[col] == top_value).mean() * 100 if len(df[col]) > 0 else 0
                 print(f"{col:<20} | {uniques} unique values | most_frequent='{top_value}' ({top_freq:.1f}%)")
 
-    print("\n✅ Done — Comprehensive statistics printed.")
-
 # Alternative version with more detailed outlier handling
 def describe_dataset_detailed(df, outlier_threshold=99.9):
     """
     More detailed version with configurable outlier threshold.
     """
-    print(f"\n=== 🔍 Detailed Dataset Statistics (outlier_threshold={outlier_threshold}%) ===")
+    print(f"\n=== Dataset Statistics (outlier_threshold={outlier_threshold}%) ===")
 
     for col in df.columns:
         sample = df.iloc[0][col]
@@ -243,4 +237,100 @@ def describe_dataset_detailed(df, outlier_threshold=99.9):
                           f"zeros={stats['zeros_pct']:<5.1f}% | "
                           f"outliers={stats['outliers']} ({stats['outlier_pct']:.1f}%)")
                     
-    print("\n✅ Done — Detailed statistics printed.")
+
+def analyze_user_activity(df):
+    """
+    Analyze user activity intensity — how interactive or valuable users are.
+    """
+    print("\n=== User Activity Summary ===")
+
+    # Total and average actions per request
+    total_clicks = df["is_clicked"].apply(np.sum).sum()
+    total_carts = df["added_to_cart"].apply(np.sum).sum()
+    total_favs = df["added_to_fav"].apply(np.sum).sum()
+    total_spend = df["purchase_amount"].apply(np.sum).sum()
+
+    print(f"Total Clicks: {total_clicks:,}")
+    print(f"Total Added to Cart: {total_carts:,}")
+    print(f"Total Favorites: {total_favs:,}")
+    print(f"Total Spend (Yuan): {total_spend:,.2f}")
+
+    # Average per user request
+    avg_clicks = df["is_clicked"].apply(np.sum).mean()
+    avg_spend = df["purchase_amount"].apply(np.sum).mean()
+    print(f"\nAverage Clicks per Request: {avg_clicks:.2f}")
+    print(f"Average Spend per Request: {avg_spend:.2f}")
+
+    # Identify “high spenders”
+    high_spenders = df[df["purchase_amount"].apply(np.sum) > 100]
+    print(f"\nHigh Spenders (spend > 100 Yuan): {len(high_spenders)} users ({len(high_spenders)/len(df)*100:.2f}%)")
+
+    if len(high_spenders) > 0:
+        print("\nTop 5 Highest Spenders:")
+        print(high_spenders["purchase_amount"].apply(np.sum).sort_values(ascending=False).head(5))
+
+def analyze_hourly_activity(df):
+    """
+    Show which hours users are most active (clicks, purchases, etc.).
+    """
+    print("\n=== Hourly User Activity ===")
+
+    # Count activity per hour
+    df["total_clicks"] = df["is_clicked"].apply(np.sum)
+    df["total_spend"] = df["purchase_amount"].apply(np.sum)
+    
+    hourly = df.groupby("hour").agg({
+        "total_clicks": "sum",
+        "total_spend": "sum",
+        "page_id": "count"
+    }).rename(columns={"page_id": "requests"})
+
+    hourly["click_rate"] = hourly["total_clicks"] / hourly["requests"]
+    hourly["avg_spend"] = hourly["total_spend"] / hourly["requests"]
+
+    print(hourly.sort_index())
+
+def summarize_findings(df,output_path="summary_report.txt"):
+    """
+    Generate a clean summary of key statistics from the dataset.
+    """
+    total_rows = len(df)
+    total_pages = df["page_id"].nunique()
+    total_users = df[["age_level", "gender", "purchase_power"]].drop_duplicates().shape[0]
+    active_hours = sorted(df["hour"].unique())
+
+    # Aggregate behaviors
+    total_clicks = df["is_clicked"].apply(np.sum).sum()
+    total_carts = df["added_to_cart"].apply(np.sum).sum()
+    total_favs = df["added_to_fav"].apply(np.sum).sum()
+    total_purchases = df["purchase_amount"].apply(lambda x: np.sum(x > 0)).sum()
+    total_spent = df["purchase_amount"].apply(np.sum).sum()
+    avg_spent_per_user = total_spent / max(total_users, 1)
+
+    lines = [
+        "SUMMARY OF ALL THE DATA",
+        "=========================",
+        f"Generated on: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
+        "",
+        f"Total records analyzed: {total_rows:,}",
+        f"Pages available: {total_pages}",
+        f"Unique user profiles: {total_users}",
+        f"Active hours observed: {active_hours}",
+        "",
+        "Purchase Statistics:",
+        f"  Total purchase transactions: {total_purchases:,}",
+        f"  Total money spent: ¥{total_spent:,.2f}",
+        f"  Average spend per user: ¥{avg_spent_per_user:,.2f}",
+        "",
+        "Engagement Statistics:",
+        f"  Total clicks: {total_clicks:,}",
+        f"  Total added to cart: {total_carts:,}",
+        f"  Total added to favorites: {total_favs:,}",
+        ""
+    ]
+
+    with open(output_path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))
+
+    print(f"\nSummary saved successfully to '{output_path}'")
+
