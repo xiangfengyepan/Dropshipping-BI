@@ -1,7 +1,8 @@
 pandas
 numpy
 tqdm
-dotenv
+python-dotenv
 google-generativeai
+langgraph
 
 

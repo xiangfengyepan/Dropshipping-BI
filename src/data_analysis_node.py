@@ -234,6 +234,6 @@ def summarize_findings(df,output_path="summary_report.txt"):
     with open(output_path, "w", encoding="utf-8") as f:
         f.write(summary_text)
 
-    print(f"\nSummary saved successfully to '{output_path}'")
+    print(f"Summary saved successfully to '{output_path}'")
     return summary_text
 

@@ -80,14 +80,3 @@ The dataset is designed for **reinforcement learning (RL)**-based recommender sy
 | `is_terminal` | `1` | This is the last page browsed |
 
 ---
-
-## 🧠 Usage Notes
-
-- Each **row = one user request (page)**  
-  → containing 50 items, their predicted metrics, and user actions.
-
-- Each **user session** may include **multiple rows**, where `is_terminal = 1` marks the end.
-
-- You can reconstruct user trajectories for RL by grouping rows with the same user profile:
-  ```python
-  df.groupby(['age_level', 'gender', 'purchase_power'])
