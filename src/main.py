@@ -1,6 +1,7 @@
 import time
-from data_extraction_node import *
-from langgraph_bi_agent_node import bi_agent
+import data_load_node as dl
+import data_analysis_node as da
+import agent_node as agent
 
 def main():    
     # Path to your dataset file
@@ -9,24 +10,23 @@ def main():
     # Load the data with timing
     start_time = time.time()
     try:
-        df = load_dataset(DATASET_PATH, chunksize=1000, chunk_to_extract=1)
+        df = dl.load_dataset(DATASET_PATH, chunksize=1000, chunk_to_extract=1)
         end_time = time.time()
         print(f"Data loaded successfully in {end_time - start_time:.2f} seconds!")
     except FileNotFoundError:
-        print(f"❌ Dataset file not found: {DATASET_PATH}")
+        print(f"Dataset file not found: {DATASET_PATH}")
     except Exception as e:
         print(f"Error loading data: {e}")
         
-    # print("Here is the summary of the dataset:")    
     # describe_dataset_ranges(df)
     # describe_dataset_detailed(df)
+    # analyze_user_activity(df)
+    # analyze_hourly_activity(df)
+    # summarize_findings(df)
 
-    print("🚀 Alibaba BI Agent started with Gemini API")
 
-    answer = bi_agent(df, "Which pages have the highest average predicted CTR?")
-
-    print(answer)
-    print("\n💡 BI Agent Answer:")
+    print("Alibaba BI Agent started with Gemini API")
+    answer = agent.bi_agent(df, "Which pages have the highest average predicted CTR?")
     print(answer)
 
     
