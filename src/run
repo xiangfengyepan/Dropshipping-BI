@@ -1,0 +1,43 @@
+#!/bin/bash
+# ================================
+#  Setup & Run Alibaba Agent Project
+# ================================
+
+# Stop on errors
+set -e
+
+echo "🔹 Checking for Python installation..."
+if ! command -v python3 &> /dev/null; then
+    echo "❌ Python3 not found. Please install Python 3.8+ first."
+    exit 1
+fi
+
+# Create a virtual environment
+echo "🔹 Creating virtual environment..."
+python3 -m venv .venv
+
+# Activate it
+echo "🔹 Activating virtual environment..."
+source .venv/bin/activate
+
+# Upgrade pip
+echo "🔹 Upgrading pip..."
+pip install --upgrade pip
+
+# Install dependencies
+if [ -f requirements.txt ]; then
+    echo "🔹 Installing dependencies from requirements.txt..."
+    pip install -r requirements.txt
+else
+    echo "⚠️ No requirements.txt found. Skipping dependency installation."
+fi
+
+# Run main.py
+if [ -f main.py ]; then
+    echo "🔹 Running main.py..."
+    python main.py
+else
+    echo "⚠️ main.py not found in current directory."
+fi
+
+echo "✅ All done!"
