@@ -19,6 +19,8 @@ def query_gemini(prompt: str, model: str = GEMINI_MODEL) -> str:
     try:
         g_model = genai.GenerativeModel(model)
         print(f"Sending {len(prompt)} to LLM")
+        with open("promt.txt", "w") as f:
+            f.write(prompt)
         
         response = g_model.generate_content(
             prompt,

@@ -1,5 +1,7 @@
 dataset
 src/summary_report.txt
+src/promt.txt
+
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
