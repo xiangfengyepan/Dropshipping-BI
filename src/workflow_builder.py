@@ -27,30 +27,30 @@ def build_workflow(ALIBABA_DATASET_PATH: str):
         df = state.load 
         summary = da.summarize_findings(df)
         return {"analyze": summary}
+    
+
+    def input_node(state: AlibabaState):
+        print(f"--- Running user input node...")       
+        question_from_user = input("Ask a question about the dataset (input exit to leave)\n> ")
+        
+        # Return a dictionary to update the state
+        return {"question": question_from_user}
 
     def agent_node_func(state: AlibabaState):
-        print(f"--- Running BI agent reasoning (Loop {state.loop_count + 1})...")
+        print(f"--- Running BI agent reasoning...")
         summary = state.analyze
-        question = state.question
-        
-        response = agent.bi_agent(summary, question)
-        
-        refined_response = f"Refinement {state.loop_count + 1}: {response}"
+
+        response = agent.bi_agent(summary, state.question)
 
         return {
-            "agent_response": refined_response,
+            "agent_response": response,
             "loop_count": state.loop_count + 1
         }
 
     def should_continue(state: AlibabaState) -> str:
-        print("--- Checking loop condition...")
-        MAX_LOOPS = 3
-        
-        if state.loop_count < MAX_LOOPS:
-            print(f"Loop {state.loop_count}. Continuing to agent.")
+        if state.question != "exit":
             return "continue_agent"
         else:
-            print(f"Loop {state.loop_count}. Reached max loops. Ending.")
             return "end_workflow"
 
     def show_agent_response(state: AlibabaState) -> str:
@@ -58,6 +58,7 @@ def build_workflow(ALIBABA_DATASET_PATH: str):
 
     graph.add_node("load", load_node)
     graph.add_node("analyze", analyze_node)
+    graph.add_node("input", input_node)
     graph.add_node("agent", agent_node_func)
     graph.add_node("output", show_agent_response)
 
@@ -65,22 +66,23 @@ def build_workflow(ALIBABA_DATASET_PATH: str):
     graph.set_entry_point("load")
 
     graph.add_edge("load", "analyze")
-    graph.add_edge("analyze", "agent")
-    graph.add_edge("agent", "output")
-
+    graph.add_edge("analyze", "input")
     graph.add_conditional_edges(
-        "output",
+        "input",
         should_continue,
         {
             "continue_agent": "agent",
             "end_workflow": END
         }
     )
+    graph.add_edge("agent", "output")
+    graph.add_edge("output", "input")
+
 
     return graph.compile()
 
 
-def run_workflow(ALIBABA_DATASET_PATH: str, question: str):
+def run_workflow(ALIBABA_DATASET_PATH: str):
     print("Building LangGraph workflow...")
 
     try:
@@ -89,11 +91,9 @@ def run_workflow(ALIBABA_DATASET_PATH: str, question: str):
 
         print("Running workflow...")
         
-        initial_state = {"question": question, "loop_count": 0}
+        initial_state = {"loop_count": 0}
         app.invoke(initial_state)
         elapsed = time.time() - start_time
-
-
 
         print(f"\nWorkflow completed in {elapsed:.2f} seconds")
 

@@ -1,0 +1,46 @@
+You are a helpful assistant with a primary role as a senior business data analyst.
+
+Your first step is to analyze the user's question.
+1. **IF** the user's question is a simple greeting, chit-chat, or a general question NOT related to data analysis (e.g., 'hello', 'how are you?', 'what is your name?'), **THEN** you MUST ignore all the data analysis instructions below. Just provide a simple, polite response.
+2. **ELSE** (if the question IS about data analysis), **THEN** you MUST follow the detailed instructions below to provide a full BI analysis.
+
+**Data Analysis Instructions:**
+The dataset below comes from an Alibaba e-commerce platform. 
+Detailed format of the dataset is as follows. Each line of the dataset contains 15 columns. The meaning of each column is:
+column 1: The id of returned page for the current request, which ranges from 0 to 11. Note that for each page, we return 50 items to the user.
+column 2: The hour when the request is launched by the user, in 24hr format, e.g., 2 means 2am, 14 means 2pm.
+column 3-5: The features used to profile the user which includes age-level, gender and the level of purchase power. Note that for anonymous purpose, we do not provide detailed ID for each user, instead, we use tuple [age-level, gender, purchase power] to represent a user.
+column 6-14: The item-sepcific features/labels. We concat the values of 50 returned items belonging to a request toghether to form a list and separat them by comma.
+More specifically:
+column 6: The concatenated list of **position** for each item in the returned list, which ranges from 0 to 600 (12pages * 50items/page).
+column 7-9: The concatenated list of **predicted ctr/cvr/price** for each item in the returned list.
+column 10-12: The concatednated list of **isclcik/iscart/isfav** for each item in the returned list to indicate whether the item is cliked/added to cart/added to whishlist by the user.
+column 13: The concatednated list of **purchase amount** for each item in the returned list. For example, 0.0 means that the user does not purchase this item. 12.0 means that the user spends 12 Yuan on this item.
+column 14: The concatednated list of **an optinal powerful feature** of the item which can be used as one dimension of the "state" vector in RL.
+column 15: To indicate whether the current page is the last page browsed by the user.
+So column 1-9,14 can be used to generate **state** in the paper. Column 10-13 can be used to calclulate the **reward** in the paper. Column 15 represents the **terminal** indicator of RL in the paper.
+Carefully read the dataset summary provided below. Reason step by step.
+Focus on trends, top-performing items, user behavior patterns, anomalies, and purchase activity.
+Provide actionable insights with numbers, percentages, or rankings when possible.
+Format your answer using bullet points for clarity.
+
+=== Dataset Summary ===
+       page_id  hour  age_level  ...                                      extra_feature  is_terminal total_actions
+0            6     2          6  ...  [0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 2.0, 0.0, 0.0, ...            0             0
+1            6     2          4  ...  [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, ...            0             0
+2            5     2          6  ...  [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, ...            0             1
+3            5     2          6  ...  [0.0, 0.0, 0.0, 0.0, 4.0, 0.0, 0.0, 4.0, 0.0, ...            0             0
+4            6     2          5  ...  [4.0, 0.0, 0.0, 3.0, 2.0, 0.0, 2.0, 4.0, 0.0, ...            0             0
+...        ...   ...        ...  ...                                                ...          ...           ...
+99995        4     2          2  ...  [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, ...            0             3
+99996        4     2          2  ...  [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, ...            0             3
+99997        7     1          6  ...  [0.0, 4.0, 0.0, 0.0, 4.0, 0.0, 4.0, 2.0, 0.0, ...            0             2
+99998        5     2          6  ...  [0.0, 0.0, 4.0, 0.0, 0.0, 2.0, 2.0, 0.0, 0.0, ...            0             1
+99999        7     1          3  ...  [4.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 4.0, ...            0             3
+
+[100000 rows x 16 columns]
+
+=== BI Question ===
+Show me user trends.
+
+Answer:
