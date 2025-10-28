@@ -33,13 +33,11 @@ def build_workflow(ALIBABA_DATASET_PATH: str):
 
     # === 3. Define Nodes ===
     def load_node(state: AlibabaState):
-        """Loads and pre-processes the data."""
         print("--- Loading and pre-processing dataset...")
         df = dl.load_alibaba_dataset(ALIBABA_DATASET_PATH, chunksize=1000, chunk_to_extract=100)
         return {"df": df}
 
     def input_node(state: AlibabaState):
-        """Prompts the user for a question."""
         print("--- Waiting for user input...")
         try:
             question_from_user = input("Ask a question about the dataset (input 'exit' to leave)\n> ")
@@ -49,7 +47,6 @@ def build_workflow(ALIBABA_DATASET_PATH: str):
         return {"question": question_from_user, "loop_count": state.loop_count + 1, "agent_response": None, "tool_results": None}
 
     def agent_node_func(state: AlibabaState):
-        """Calls the agent model. Can be called with a question or tool results."""        
         prompt_parts = []
         
         # If we have tool results, it means we are in the "summarization" step.
@@ -108,7 +105,6 @@ def build_workflow(ALIBABA_DATASET_PATH: str):
         return {"agent_response": response, "tool_results": None}
 
     def execute_tools_node(state: AlibabaState):
-        """Checks the agent's response for tool calls and executes them."""
         print("--- Executing tools...")
         tool_response_parts = []
         df = state.df # Get the dataframe from state
@@ -151,7 +147,6 @@ def build_workflow(ALIBABA_DATASET_PATH: str):
 
 
     def show_agent_response_node(state: AlibabaState):
-        """Prints the agent's final text response."""
         try:
             final_text = state.agent_response.candidates[0].content.parts[0].text
             print("---")
@@ -172,7 +167,6 @@ def build_workflow(ALIBABA_DATASET_PATH: str):
             return "continue_to_agent"
 
     def should_call_tools(state: AlibabaState) -> str:
-        """Checks if the agent's response contains tool calls."""
         try:
             # Check if the first part of the response is a function call
             if state.agent_response.candidates[0].content.parts[0].function_call:

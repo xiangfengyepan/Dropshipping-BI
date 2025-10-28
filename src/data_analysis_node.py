@@ -7,11 +7,9 @@ from data_load_node import AGE_COL, GENDER_COL, POWER_COL, HOUR_COL
 # --- Tool 1: Get Overall KPIs ---
 
 class GetOverallKPIs(BaseModel):
-    """Fetches high-level Key Performance Indicators (KPIs) for the entire dataset."""
     pass  # No arguments needed for this tool
 
 def _get_overall_kpis(df: pd.DataFrame) -> str:
-    """Implements the GetOverallKPIs tool."""
     try:
         total_records = len(df)
         total_revenue = df['total_purchase'].sum()
@@ -40,10 +38,6 @@ def _get_overall_kpis(df: pd.DataFrame) -> str:
 # --- Tool 2: Get Activity by Grouping ---
 
 class GetActivityByGrouping(BaseModel):
-    """
-    Groups the data by a single user dimension (like 'age_level' or 'hour') 
-    and returns the top N groups based on an aggregated metric (like 'total_clicks').
-    """
     group_by_col: str = Field(
         ..., 
         description="The user dimension to group by.", 
@@ -60,7 +54,6 @@ class GetActivityByGrouping(BaseModel):
     )
 
 def _get_activity_by_grouping(df: pd.DataFrame, group_by_col: str, metric_col: str, top_n: int = 5) -> str:
-    """Implements the GetActivityByGrouping tool."""
     try:
         # Validate inputs (already done by Pydantic/LLM, but good practice)
         if group_by_col not in [AGE_COL, GENDER_COL, POWER_COL, HOUR_COL]:
@@ -76,25 +69,17 @@ def _get_activity_by_grouping(df: pd.DataFrame, group_by_col: str, metric_col: s
     except Exception as e:
         return json.dumps({"error": str(e)})
 
-# --- NEW Tool 3: Get Filtered Activity ---
 
 class GetFilteredActivity(BaseModel):
-    """
-    Filters the dataset based on up to two criteria (e.g., 'age_level' == 4 and 'gender' == 0)
-    and then calculates the sum of a specific metric (e.g., 'total_purchase') for that segment.
-    """
     filter_col_1: str = Field(..., description="The first column to filter on.", enum=[AGE_COL, GENDER_COL, POWER_COL, HOUR_COL])
-    # FIX: Changed Union[int, str] to just int
     filter_value_1: int = Field(..., description="The value to filter for in the first column.")
     metric_col: str = Field(..., description="The metric to aggregate.", enum=['total_clicks', 'total_cart', 'total_purchase', 'total_fav', 'total_actions'])
     
     # Add optional second filter
     filter_col_2: Optional[str] = Field(None, description="The second column to filter on.", enum=[AGE_COL, GENDER_COL, POWER_COL, HOUR_COL])
-    # FIX: Changed Optional[Union[int, str]] to Optional[int]
     filter_value_2: Optional[int] = Field(None, description="The value to filter for in the second column.")
 
 def _get_filtered_activity(df: pd.DataFrame, filter_col_1: str, filter_value_1: int, metric_col: str, filter_col_2: Optional[str] = None, filter_value_2: Optional[int] = None) -> str:
-    """Implements the GetFilteredActivity tool."""
     try:
         # Convert values to integer, as data in DataFrame is numeric
         # No longer needed since type is int, but we'll keep it as a safeguard
@@ -105,7 +90,6 @@ def _get_filtered_activity(df: pd.DataFrame, filter_col_1: str, filter_value_1: 
         
         # Apply second filter if provided
         if filter_col_2 and filter_value_2 is not None:
-            # FIX: No need to cast to int, it's already an int
             filtered_df = filtered_df[filtered_df[filter_col_2] == filter_value_2]
 
         if filtered_df.empty:
@@ -122,30 +106,22 @@ def _get_filtered_activity(df: pd.DataFrame, filter_col_1: str, filter_value_1: 
     except Exception as e:
         return json.dumps({"error": str(e)})
 
-# --- NEW Tool 4: Get Conversion Rate ---
 
 class GetConversionRate(BaseModel):
-    """
-    Calculates the conversion rate between a starting action (e.g., 'total_clicks') 
-    and an ending action (e.g., 'total_cart'). Can be optionally filtered for a specific segment.
-    """
     start_action: str = Field(..., description="The initial action metric.", enum=['total_clicks', 'total_cart'])
     end_action: str = Field(..., description="The final action metric.", enum=['total_cart', 'total_purchase', 'total_fav'])
     
     # Add optional filter
     filter_col: Optional[str] = Field(None, description="An optional column to filter by.", enum=[AGE_COL, GENDER_COL, POWER_COL, HOUR_COL])
-    # FIX: Changed Optional[Union[int, str]] to Optional[int]
     filter_value: Optional[int] = Field(None, description="The value to filter for.")
 
 def _get_conversion_rate(df: pd.DataFrame, start_action: str, end_action: str, filter_col: Optional[str] = None, filter_value: Optional[int] = None) -> str:
-    """Implements the GetConversionRate tool."""
     try:
         target_df = df
         segment_description = "Global"
 
         # Apply filter if provided
         if filter_col and filter_value is not None:
-            # FIX: No need to cast to int, it's already an int
             target_df = df[df[filter_col] == filter_value]
             segment_description = f"{filter_col} == {filter_value}"
 
@@ -179,15 +155,15 @@ def _get_conversion_rate(df: pd.DataFrame, start_action: str, end_action: str, f
 agent_tool_schemas = [
     GetOverallKPIs, 
     GetActivityByGrouping,
-    GetFilteredActivity,  # Added new tool
-    GetConversionRate     # Added new tool
+    GetFilteredActivity,
+    GetConversionRate   
 ]
 
 # This dict maps the tool names (as strings) to their actual Python functions
 tool_implementations = {
     "GetOverallKPIs": _get_overall_kpis,
     "GetActivityByGrouping": _get_activity_by_grouping,
-    "GetFilteredActivity": _get_filtered_activity,  # Added new tool
-    "GetConversionRate": _get_conversion_rate      # Added new tool
+    "GetFilteredActivity": _get_filtered_activity,
+    "GetConversionRate": _get_conversion_rate
 }
 
