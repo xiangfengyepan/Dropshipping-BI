@@ -6,34 +6,34 @@
 # Stop on errors
 set -e
 
-echo "🔹 Checking for Python installation..."
+echo "Checking for Python installation..."
 if ! command -v python3 &> /dev/null; then
-    echo "❌ Python3 not found. Please install Python 3.8+ first."
+    echo "Python3 not found. Please install Python 3.8+ first."
     exit 1
 fi
 
 # Create a virtual environment
-echo "🔹 Creating virtual environment..."
+echo "Creating virtual environment..."
 python3 -m venv .venv
 
 # Activate it
-echo "🔹 Activating virtual environment..."
+echo "Activating virtual environment..."
 source .venv/bin/activate
 
 # Upgrade pip
-echo "🔹 Upgrading pip..."
+echo "Upgrading pip..."
 pip install --upgrade pip
 
 # Install dependencies
 if [ -f requirements.txt ]; then
-    echo "🔹 Installing dependencies from requirements.txt..."
+    echo "Installing dependencies from requirements.txt..."
     pip install -r requirements.txt
 else
-    echo "⚠️ No requirements.txt found. Skipping dependency installation."
+    echo "No requirements.txt found. Skipping dependency installation."
 fi
 
 # Run main.py
-echo "🔹 Running main.py..."
+echo "Running main.py..."
 python main.py < input.txt > run_log.txt
 
-echo "✅ All done!"
+echo "All done!"

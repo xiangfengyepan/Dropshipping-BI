@@ -1,8 +1,7 @@
 import pandas as pd
 import json
 from pydantic import BaseModel, Field
-# Import Optional and Union for the new tool's optional filters
-from typing import Optionan
+from typing import Optional
 from data_load_node import AGE_COL, GENDER_COL, POWER_COL, HOUR_COL
 
 # --- Tool 1: Get Overall KPIs ---

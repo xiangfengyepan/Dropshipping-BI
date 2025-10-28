@@ -1,82 +1,101 @@
 # Dropshipping-BI
 
-## Run Instructions
-For Linux:
+Business Intelligence assistant for the Alibaba e-commerce user behavior dataset. It loads a large CSV, pre-computes row-level metrics, and uses a tool-enabled LLM workflow (LangGraph + Gemini) to answer questions about the data.
+
+## Features
+- Data loader with chunked parsing and pre-computation of metrics
+- Tool-executing agent (GetOverallKPIs, GetActivityByGrouping, GetFilteredActivity, GetConversionRate)
+- LangGraph workflow with input → agent → tools → summarization → output loop
+- Prompt/debug logs written to `src/promt.txt` and run logs to `src/run_log.txt`
+
+## Prerequisites
+- Python 3.10+
+- Google Gemini API key
+
+## Setup
+1) Clone and enter the project directory.
+2) Create a `.env` file next to `src/` with:
+```
+GOOGLE_API_KEY=your_api_key_here
+```
+or just run in PowerShell:
+```
+$env:GOOGLE_API_KEY="your_api_key_here"
+``` 
+or in Linux
+```
+export GOOGLE_API_KEY="your_api_key_here"
+```
+3) Install dependencies:
+- Linux/macOS:
 ```sh
-export GOOGLE_API_KEY="AIzaSyBUz6_B2HRe1-XZ09JhPOeFJ3ghTWwut4I"
+cd src
 ./run
 ```
-For Windows PowerShell:
-```sh
-$env:GOOGLE_API_KEY="AIzaSyBUz6_B2HRe1-XZ09JhPOeFJ3ghTWwut4I"
+- Windows PowerShell:
+```powershell
+cd src
 Get-Content .\input.txt | python .\main.py | Out-File -FilePath .\run_log.txt
 ```
 
-## Dataset 
-https://yongfeng.me
+## Running
+- Prepare `src/input.txt` with one or more questions. Example:
+```
+What are the overall KPIs?
+exit
+```
+- Then run as shown above for your platform. Results are written to `src/run_log.txt`. The LLM prompt parts are saved to `src/promt.txt` for debugging.
 
+## Dataset
+- Alibaba E-commerce User Behavior Dataset: `https://drive.google.com/file/d/14OtIC8eiDkzoWCTtaUZHcb7eB-bUmtTT/view`
+- Background info: `https://yongfeng.me`
 
-Alibaba E-commerce User Behavior Dataset: https://drive.google.com/file/d/14OtIC8eiDkzoWCTtaUZHcb7eB-bUmtTT/view
+## Data schema (high-level)
+Each row represents one request with 50 returned items. Columns include:
+- page_id, hour, age_level, gender, purchase_power
+- position_list, pred_ctr, pred_cvr, price_pred, extra_feature
+- is_clicked, added_to_cart, added_to_fav, purchase_amount
+- is_terminal
 
-# 📦 Alibaba Reinforcement Learning Dataset — Column Description
+Pre-computed metrics (added by loader): `total_clicks`, `total_cart`, `total_fav`, `total_purchase`, and `total_actions`.
 
-Each line in the dataset contains **15 columns**, representing **a user request** and **50 items** returned in that request.  
-The dataset is designed for **reinforcement learning (RL)**-based recommender systems research.
+## Project structure
+```
+dataset/
+src/
+  agent_node.py
+  analysis_tools.py
+  data_load_node.py
+  data_analysis_node.py
+  workflow_builder.py
+  main.py
+  input.txt
+  run
+  run_log.txt
+  promt.txt
+```
 
----
+## How it works
+- `data_load_node.py`: Loads the CSV in chunks and computes per-row metrics
+- `analysis_tools.py`: Implements tools the agent can call
+- `agent_node.py`: Configures the Gemini model with a system prompt and tools
+- `workflow_builder.py`: Builds the LangGraph with nodes and routing
+- `main.py`: Entrypoint that wires everything together
 
-## 🧭 Overall Structure
+## Available tools
+- GetOverallKPIs
+- GetActivityByGrouping (group_by_col, metric_col, top_n)
+- GetFilteredActivity (one or two filters + metric)
+- GetConversionRate (start_action, end_action, optional filter)
 
-| Column | Example Value | Description | Range |
-|--------|---------------|-------------|-------|
-| page_id | 4 | Page 4 out of 12 | 0-8 |
-| hour | 14 | User browsed at 2 PM | 0-2 |
-| age_level | 3 | User age group | 0-7 |
-| gender | 1 | Male | 0-11 |
-| purchase_power | 5 | High purchasing power | 0-23 |
-| position_list | [0, 1, 2, 3, 4, ...] | Positions of the 50 items | 0.0000-599.0000 |
-| pred_ctr | [0.012, 0.008, 0.014, ...] | Predicted click probabilities | 0.0000-0.9999 |
-| pred_cvr | [0.004, 0.001, 0.006, ...] | Predicted conversion rates | 0.0000-0.9687 |
-| price_pred | [19.9, 49.0, 10.0, ...] | Predicted item prices | 0.0000-99999999.0000 |
-| is_click | [0, 1, 0, ...] | Clicked items | 0.0000-1.0000 |
-| is_cart | [0, 0, 1, ...] | Added to cart | 0.0000-1.0000 |
-| is_fav | [0, 0, 1, ...] | Added to wishlist | 0.0000-1.0000 |
-| purchase_amount | [0.0, 0.0, 12.0, ...] | Purchase amounts | 0.0000-8167.0000 |
-| extra_feature | [0.45, 0.12, 0.22, ...] | Optional feature | 0.0000-4.0000 |
-| is_terminal | 1 | This is the last page browsed | 0-0 |
----
+## Troubleshooting
+- Recursion limit reached:
+  - We set a recursion limit in `workflow_builder.py`. If needed, increase `recursion_limit` slightly.
+  - Ensure `input.txt` ends with `exit` to stop after your questions.
+- Empty output:
+  - Check `src/promt.txt` for the exact prompt parts sent to the LLM.
+  - Verify `GOOGLE_API_KEY` is present in environment or `.env`.
 
-## 💡 RL Perspective
-
-- **State Representation** → Columns **1–9** and **14**  
-  These columns describe the **context and features** visible to the recommender system at each step.
-
-- **Reward Calculation** → Columns **10–13**  
-  These capture user responses — clicks, cart additions, favorites, and purchase amounts.
-
-- **Terminal Flag** → Column **15**  
-  Indicates if this is the **end of a user session**, useful for episode termination in RL.
-
----
-
-## 🧩 Example (Simplified Row)
-
-| Column | Example Value | Description |
-|:-------|:---------------|:------------|
-| `page_id` | `4` | Page 4 out of 12 |
-| `hour` | `14` | User browsed at 2 PM |
-| `age_level` | `3` | User age group |
-| `gender` | `1` | Male |
-| `purchase_power` | `5` | High purchasing power |
-| `position_list` | `[0, 1, 2, 3, 4, ...]` | Positions of the 50 items |
-| `pred_ctr` | `[0.012, 0.008, 0.014, ...]` | Predicted click probabilities |
-| `pred_cvr` | `[0.004, 0.001, 0.006, ...]` | Predicted conversion rates |
-| `price_pred` | `[19.9, 49.0, 10.0, ...]` | Predicted item prices |
-| `is_click` | `[0, 1, 0, ...]` | Clicked items |
-| `is_cart` | `[0, 0, 1, ...]` | Added to cart |
-| `is_fav` | `[0, 0, 1, ...]` | Added to wishlist |
-| `purchase_amount` | `[0.0, 0.0, 12.0, ...]` | Purchase amounts |
-| `extra_feature` | `[0.45, 0.12, 0.22, ...]` | Optional feature |
-| `is_terminal` | `1` | This is the last page browsed |
-
----
+## Notes
+- Loading 100k rows by default for performance; adjust `chunk_to_extract` in `data_load_node.py` for more/less data.
+- The `src/run` script targets Unix shells; on Windows prefer the PowerShell command above.

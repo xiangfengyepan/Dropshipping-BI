@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 from typing import Optional 
 from data_load_node import AGE_COL, GENDER_COL, POWER_COL, HOUR_COL
 
-# --- Tool 1: Get Overall KPIs ---
+"""Analysis tools exposed to the agent."""
 
 class GetOverallKPIs(BaseModel):
     """Fetches high-level Key Performance Indicators (KPIs) for the entire dataset."""
@@ -37,7 +37,7 @@ def _get_overall_kpis(df: pd.DataFrame) -> str:
     except Exception as e:
         return json.dumps({"error": str(e)})
 
-# --- Tool 2: Get Activity by Grouping ---
+ 
 
 class GetActivityByGrouping(BaseModel):
     """
@@ -78,7 +78,7 @@ def _get_activity_by_grouping(df: pd.DataFrame, group_by_col: str, metric_col: s
     except Exception as e:
         return json.dumps({"error": str(e)})
 
-# --- NEW Tool 3: Get Filtered Activity ---
+ 
 
 class GetFilteredActivity(BaseModel):
     """
@@ -118,7 +118,7 @@ def _get_filtered_activity(df: pd.DataFrame, filter_col_1: str, filter_value_1: 
     except Exception as e:
         return json.dumps({"error": str(e)})
 
-# --- NEW Tool 4: Get Conversion Rate ---
+ 
 
 class GetConversionRate(BaseModel):
     """
@@ -167,9 +167,9 @@ def _get_conversion_rate(df: pd.DataFrame, start_action: str, end_action: str, f
         return json.dumps({"error": str(e)})
 
 
-# --- Tool Exports ---
+ 
 
-# This list of Pydantic models is given to the agent for it to know the tools' signatures
+# Pydantic models provided to the agent to describe tool signatures
 agent_tool_schemas = [
     GetOverallKPIs, 
     GetActivityByGrouping,
@@ -177,7 +177,7 @@ agent_tool_schemas = [
     GetConversionRate     # Added new tool
 ]
 
-# This dict maps the tool names (as strings) to their actual Python functions
+# Maps tool names to their Python implementations
 tool_implementations = {
     "GetOverallKPIs": _get_overall_kpis,
     "GetActivityByGrouping": _get_activity_by_grouping,

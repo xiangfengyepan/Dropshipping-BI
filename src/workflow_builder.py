@@ -139,7 +139,6 @@ def build_workflow(ALIBABA_DATASET_PATH: str):
                     print(f"--- Tool Result (JSON): {result_json[:200]}...")
 
                     # Format the result back into a Part for the agent
-                    # FIX: Changed from Tool.Part to just Part
                     tool_response_parts.append(Part(
                         function_response={"name": func_name, "response": {"result": result_json}}
                     ))
@@ -191,7 +190,6 @@ def build_workflow(ALIBABA_DATASET_PATH: str):
     graph.add_node("input", input_node)
     graph.add_node("agent", agent_node_func)
     graph.add_node("tools", execute_tools_node)
-    # FIX: Corrected typo from show_agent_response_.node
     graph.add_node("output", show_agent_response_node)
 
     graph.set_entry_point("load")

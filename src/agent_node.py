@@ -4,7 +4,7 @@ import google.generativeai as genai
 from data_load_node import ALIBABA_DATASET_HEADER_INFO
 from typing import List
 
-# === Load environment variables ===
+# Load environment variables
 load_dotenv()
 API_KEY = os.getenv("GOOGLE_API_KEY")
 if not API_KEY:
@@ -15,8 +15,7 @@ genai.configure(api_key=API_KEY)
 
 GEMINI_MODEL = "gemini-2.5-flash"
 
-# === NEW System Prompt ===
-# This prompt instructs the agent to be a data analyst and USE THE TOOLS.
+# System prompt instructing the agent to be a data analyst and use the tools
 SYSTEM_PROMPT = f"""
 You are a helpful assistant with a primary role as a senior business data analyst.
 Your goal is to answer user questions about an Alibaba e-commerce dataset.

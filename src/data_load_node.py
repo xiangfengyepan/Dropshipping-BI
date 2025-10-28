@@ -30,14 +30,14 @@ column 14: The concatenated list of **purchase_amount** for each item, where 0 m
 column 15: **is_terminal**: 1 means this is the last page browsed by the user in this session, 0 otherwise.
 """
 
-# --- Column Name Constants ---
-# User Profile Columns
+# Column name constants
+# User profile
 AGE_COL = 'age_level'
 GENDER_COL = 'gender'
 POWER_COL = 'purchase_power'
 HOUR_COL = 'hour'
 
-# Reward List Columns
+# Reward list columns
 CLICK_COL = 'is_clicked'
 CART_COL = 'added_to_cart'
 FAV_COL = 'added_to_fav'
@@ -90,7 +90,7 @@ def load_alibaba_dataset(path: str, chunksize=1000, chunk_to_extract=100) -> pd.
 
     print(f"Successfully loaded and parsed {len(df):,} rows.")
     
-    # === NEW: Pre-computation Step ===
+    # Pre-computation step
     print("Pre-computing row-level metrics...")
     # Calculate row-wise sums from the lists
     df['total_clicks'] = df[CLICK_COL].apply(np.sum)
