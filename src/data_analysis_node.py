@@ -35,13 +35,7 @@ PURCHASE_COL = 'purchase_amount'
 # MAIN FUNCTION FOR AGENT
 # ==============================================================================
 
-def summarize_findings(df, output_path="summary_report.txt"):
-    """
-    Analyzes the DataFrame and returns a text-based summary for the LLM agent.
-    
-    This version is optimized by pre-calculating row-wise stats.
-    """
-    
+def summarize_findings(df, output_path="summary_report.txt"):    
     if os.path.dirname(output_path):
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
 
@@ -184,7 +178,6 @@ def summarize_findings(df, output_path="summary_report.txt"):
 # ==============================================================================
 
 def summarize_dataset(df, sample_index=0):
-    """Prints a quick overview and a sample row for debugging."""
     try:
         print("\n=== Dataset Overview ===")
         print(f"Total records: {len(df)}")
@@ -209,7 +202,6 @@ def summarize_dataset(df, sample_index=0):
 
 
 def describe_user_request(row):
-    """Prints a detailed, human-readable view of a single row."""
     try:
         print("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
         print(f"Page Info")
@@ -253,12 +245,6 @@ def describe_user_request(row):
 
 
 def describe_dataset_detailed(df, outlier_threshold=99.9):
-    """
-    Provides detailed statistics for each column.
-    
-    PERFORMANCE-OPTIMIZED: This version avoids concatenating all sub-lists.
-    Instead, it calculates stats on row-level aggregates (mean, sum, count per row).
-    """
     print(f"\n=== Dataset Column Statistics (outlier_threshold={outlier_threshold}%) ===")
 
     for col in df.columns:
