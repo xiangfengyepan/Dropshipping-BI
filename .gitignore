@@ -1,6 +1,7 @@
 dataset
 src/summary_report.txt
 src/promt.txt
+src/run_log.txt
 
 
 # Byte-compiled / optimized / DLL files

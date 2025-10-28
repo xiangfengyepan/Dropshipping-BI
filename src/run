@@ -34,6 +34,6 @@ fi
 
 # Run main.py
 echo "🔹 Running main.py..."
-python main.py
+python main.py < input.txt > run_log.txt
 
 echo "✅ All done!"

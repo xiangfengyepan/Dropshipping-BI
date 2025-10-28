@@ -1,8 +1,7 @@
 import pandas as pd
 import json
 from pydantic import BaseModel, Field
-# Import Optional and Union for the new tool's optional filters
-from typing import Optional, Union 
+from typing import Optional 
 from data_load_node import AGE_COL, GENDER_COL, POWER_COL, HOUR_COL
 
 # --- Tool 1: Get Overall KPIs ---
@@ -63,6 +62,8 @@ class GetActivityByGrouping(BaseModel):
 def _get_activity_by_grouping(df: pd.DataFrame, group_by_col: str, metric_col: str, top_n: int = 5) -> str:
     """Implements the GetActivityByGrouping tool."""
     try:
+        top_n_int = int(top_n)
+
         # Validate inputs (already done by Pydantic/LLM, but good practice)
         if group_by_col not in [AGE_COL, GENDER_COL, POWER_COL, HOUR_COL]:
             return json.dumps({"error": f"Invalid group_by_col: {group_by_col}"})
@@ -70,7 +71,7 @@ def _get_activity_by_grouping(df: pd.DataFrame, group_by_col: str, metric_col: s
             return json.dumps({"error": f"Invalid metric_col: {metric_col}"})
 
         # Perform the analysis
-        grouped_data = df.groupby(group_by_col)[metric_col].sum().nlargest(top_n)
+        grouped_data = df.groupby(group_by_col)[metric_col].sum().nlargest(top_n_int)
         
         # Return as a JSON string
         return grouped_data.to_json(orient="index")
@@ -85,25 +86,22 @@ class GetFilteredActivity(BaseModel):
     and then calculates the sum of a specific metric (e.g., 'total_purchase') for that segment.
     """
     filter_col_1: str = Field(..., description="The first column to filter on.", enum=[AGE_COL, GENDER_COL, POWER_COL, HOUR_COL])
-    filter_value_1: Union[int, str] = Field(..., description="The value to filter for in the first column.")
+    filter_value_1: int = Field(..., description="The value to filter for in the first column.")
     metric_col: str = Field(..., description="The metric to aggregate.", enum=['total_clicks', 'total_cart', 'total_purchase', 'total_fav', 'total_actions'])
     
     # Add optional second filter
     filter_col_2: Optional[str] = Field(None, description="The second column to filter on.", enum=[AGE_COL, GENDER_COL, POWER_COL, HOUR_COL])
-    filter_value_2: Optional[Union[int, str]] = Field(None, description="The value to filter for in the second column.")
+    filter_value_2: Optional[int] = Field(None, description="The value to filter for in the second column.")
 
-def _get_filtered_activity(df: pd.DataFrame, filter_col_1: str, filter_value_1: Union[int, str], metric_col: str, filter_col_2: Optional[str] = None, filter_value_2: Optional[Union[int, str]] = None) -> str:
+def _get_filtered_activity(df: pd.DataFrame, filter_col_1: str, filter_value_1: int, metric_col: str, filter_col_2: Optional[str] = None, filter_value_2: Optional[int] = None) -> str:
     """Implements the GetFilteredActivity tool."""
     try:
-        # Convert values to integer, as data in DataFrame is numeric
-        filter_value_1 = int(filter_value_1)
         
         # Apply first filter
         filtered_df = df[df[filter_col_1] == filter_value_1]
         
         # Apply second filter if provided
         if filter_col_2 and filter_value_2 is not None:
-            filter_value_2 = int(filter_value_2)
             filtered_df = filtered_df[filtered_df[filter_col_2] == filter_value_2]
 
         if filtered_df.empty:
@@ -132,9 +130,9 @@ class GetConversionRate(BaseModel):
     
     # Add optional filter
     filter_col: Optional[str] = Field(None, description="An optional column to filter by.", enum=[AGE_COL, GENDER_COL, POWER_COL, HOUR_COL])
-    filter_value: Optional[Union[int, str]] = Field(None, description="The value to filter for.")
+    filter_value: Optional[int] = Field(None, description="The value to filter for.")
 
-def _get_conversion_rate(df: pd.DataFrame, start_action: str, end_action: str, filter_col: Optional[str] = None, filter_value: Optional[Union[int, str]] = None) -> str:
+def _get_conversion_rate(df: pd.DataFrame, start_action: str, end_action: str, filter_col: Optional[str] = None, filter_value: Optional[int] = None) -> str:
     """Implements the GetConversionRate tool."""
     try:
         target_df = df
@@ -142,7 +140,6 @@ def _get_conversion_rate(df: pd.DataFrame, start_action: str, end_action: str, f
 
         # Apply filter if provided
         if filter_col and filter_value is not None:
-            filter_value = int(filter_value)
             target_df = df[df[filter_col] == filter_value]
             segment_description = f"{filter_col} == {filter_value}"
 
@@ -184,7 +181,7 @@ agent_tool_schemas = [
 tool_implementations = {
     "GetOverallKPIs": _get_overall_kpis,
     "GetActivityByGrouping": _get_activity_by_grouping,
-    "GetFilteredActivity": _get_filtered_activity,  # Added new tool
-    "GetConversionRate": _get_conversion_rate      # Added new tool
+    "GetFilteredActivity": _get_filtered_activity,
+    "GetConversionRate": _get_conversion_rate
 }
 

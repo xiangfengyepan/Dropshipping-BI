@@ -41,7 +41,10 @@ def build_workflow(ALIBABA_DATASET_PATH: str):
     def input_node(state: AlibabaState):
         """Prompts the user for a question."""
         print("--- Waiting for user input...")
-        question_from_user = input("Ask a question about the dataset (input 'exit' to leave)\n> ")
+        try:
+            question_from_user = input("Ask a question about the dataset (input 'exit' to leave)\n> ")
+        except EOFError:
+            question_from_user = "exit"
         # We clear the previous agent response and tool results when the user asks a new question
         return {"question": question_from_user, "loop_count": state.loop_count + 1, "agent_response": None, "tool_results": None}
 
@@ -98,7 +101,7 @@ def build_workflow(ALIBABA_DATASET_PATH: str):
         except Exception as e:
             print(f"[Warning] Failed to write to promt.txt: {e}")
         # Call the model
-        print(f"--- Calling Agent (sending {len(prompt_parts)} to LLM)...")
+        print(f"--- Calling Agent LLM...")
         response = agent_model.generate_content(prompt_parts)
         
         # Clear tool results after use, but keep agent_response for the next steps
@@ -163,7 +166,6 @@ def build_workflow(ALIBABA_DATASET_PATH: str):
 
     # === 4. Define Conditional Edges ===
     def should_continue(state: AlibabaState) -> str:
-        """Checks if the user typed 'exit'."""
         if state.question.lower().strip() == "exit":
             print("--- Exiting workflow. ---")
             return "end_workflow"
@@ -229,7 +231,7 @@ def run_workflow(ALIBABA_DATASET_PATH: str):
     
     try:
         # Start the graph. Initial state is empty.
-        app.invoke({})
+        app.invoke({}, config={"recursion_limit": 100})
         
     except KeyboardInterrupt:
         print("\nWorkflow interrupted by user.")

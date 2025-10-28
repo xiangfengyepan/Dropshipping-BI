@@ -9,7 +9,7 @@ export GOOGLE_API_KEY="AIzaSyBUz6_B2HRe1-XZ09JhPOeFJ3ghTWwut4I"
 For Windows PowerShell:
 ```sh
 $env:GOOGLE_API_KEY="AIzaSyBUz6_B2HRe1-XZ09JhPOeFJ3ghTWwut4I"
-python main.py
+Get-Content .\input.txt | python .\main.py | Out-File -FilePath .\run_log.txt
 ```
 
 ## Dataset 
