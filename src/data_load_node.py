@@ -18,22 +18,36 @@ column 2: The hour when the request is launched by the user, in 24hr format, e.g
 column 3-5: The features used to profile the user which includes age-level, gender and the level of purchase power. Note that for anonymous purpose, we do not provide detailed ID for each user, instead, we use tuple [age-level, gender, purchase power] to represent a user.
 column 6-14: The item-sepcific features/labels. We concat the values of 50 returned items belonging to a request toghether to form a list and separat them by comma.
 More specifically:
-column 6: The concatenated list of **position** for each item in the returned list, which ranges from 0 to 600 (12pages * 50items/page).
-column 7-9: The concatenated list of **predicted ctr/cvr/price** for each item in the returned list.
-column 10-12: The concatednated list of **isclcik/iscart/isfav** for each item in the returned list to indicate whether the item is cliked/added to cart/added to whishlist by the user.
-column 13: The concatednated list of **purchase amount** for each item in the returned list. For example, 0.0 means that the user does not purchase this item. 12.0 means that the user spends 12 Yuan on this item.
-column 14: The concatednated list of **an optinal powerful feature** of the item which can be used as one dimension of the "state" vector in RL.
-column 15: To indicate whether the current page is the last page browsed by the user.
-So column 1-9,14 can be used to generate **state** in the paper. Column 10-13 can be used to calclulate the **reward** in the paper. Column 15 represents the **terminal** indicator of RL in the paper.
+column 6: The concatenated list of **position** for each item in the returned list, which ranges from 0 to 49.
+column 7: The concatenated list of **predicted CTR** for each item.
+column 8: The concatenated list of **predicted CVR** for each item.
+column 9: The concatenated list of **predicted price** for each item.
+column 10: The concatenated list of **a specific feature** for each item.
+column 11: The concatenated list of **is_clicked** for each item, where 1 means the item is clicked, 0 otherwise.
+column 12: The concatenated list of **added_to_cart** for each item, where 1 means the item is added to cart, 0 otherwise.
+column 13: The concatenated list of **added_to_fav** for each item, where 1 means the item is added to favorite list, 0 otherwise.
+column 14: The concatenated list of **purchase_amount** for each item, where 0 means no purchase.
+column 15: **is_terminal**: 1 means this is the last page browsed by the user in this session, 0 otherwise.
 """
 
-# Load dataset efficiently
-def load_alibaba_dataset(path, chunksize=10000, chunk_to_extract=None):
+# --- Column Name Constants ---
+# User Profile Columns
+AGE_COL = 'age_level'
+GENDER_COL = 'gender'
+POWER_COL = 'purchase_power'
+HOUR_COL = 'hour'
+
+# Reward List Columns
+CLICK_COL = 'is_clicked'
+CART_COL = 'added_to_cart'
+FAV_COL = 'added_to_fav'
+PURCHASE_COL = 'purchase_amount'
+
+def load_alibaba_dataset(path: str, chunksize=1000, chunk_to_extract=100) -> pd.DataFrame:
     col_names = [
         'page_id', 'hour', 'age_level', 'gender', 'purchase_power',
-        'position_list', 'pred_ctr', 'pred_cvr', 'price_pred',
-        'is_clicked', 'added_to_cart', 'added_to_fav', 'purchase_amount',
-        'extra_feature', 'is_terminal'
+        'position_list', 'pred_ctr', 'pred_cvr', 'price_pred', 'extra_feature',
+        'is_clicked', 'added_to_cart', 'added_to_fav', 'purchase_amount', 'is_terminal'
     ]
 
     list_columns_int = ['position_list', 'is_clicked', 'added_to_cart', 'added_to_fav']
@@ -63,13 +77,29 @@ def load_alibaba_dataset(path, chunksize=10000, chunk_to_extract=None):
 
         # Parse list columns
         for col in list_columns_int:
-            chunk[col] = chunk[col].apply(lambda x: parse_list(x, int))
+            chunk[col] = chunk[col].apply(parse_list, dtype=int)
         for col in list_columns_float:
-            chunk[col] = chunk[col].apply(lambda x: parse_list(x, float))
+            chunk[col] = chunk[col].apply(parse_list, dtype=float)
 
-        chunk['is_terminal'] = chunk['is_terminal'].astype(int)
         df_list.append(chunk)
 
-    df = pd.concat(df_list, ignore_index=True)
-    return df
+    if not df_list:
+        raise ValueError("No data was loaded. Check file path and format.")
 
+    df = pd.concat(df_list, ignore_index=True)
+
+    print(f"Successfully loaded and parsed {len(df):,} rows.")
+    
+    # === NEW: Pre-computation Step ===
+    print("Pre-computing row-level metrics...")
+    # Calculate row-wise sums from the lists
+    df['total_clicks'] = df[CLICK_COL].apply(np.sum)
+    df['total_cart'] = df[CART_COL].apply(np.sum)
+    df['total_fav'] = df[FAV_COL].apply(np.sum)
+    df['total_purchase'] = df[PURCHASE_COL].apply(np.sum)
+
+    # Create a single 'total_actions' column for easy grouping
+    df['total_actions'] = df['total_clicks'] + df['total_cart'] + df['total_fav']
+    print("Pre-computation complete.")
+
+    return df
