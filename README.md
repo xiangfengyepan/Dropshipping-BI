@@ -1,31 +1,61 @@
 # Dropshipping-BI
 
-## Run Instructions
-For Linux:
-```sh
-export GOOGLE_API_KEY="AIzaSyBUz6_B2HRe1-XZ09JhPOeFJ3ghTWwut4I"
-./run
+A business intelligence system for analyzing Alibaba e-commerce user behavior data using LangGraph workflows and Google's Gemini AI.
+
+## Quick Start
+
+### Prerequisites
+- Python 3.8+
+- Google API Key for Gemini AI
+
+### Installation
+```bash
+pip install -r src/requirements.txt
 ```
-For Windows PowerShell:
-```sh
-$env:GOOGLE_API_KEY="AIzaSyBUz6_B2HRe1-XZ09JhPOeFJ3ghTWwut4I"
-python main.py
+
+### Running the Application
+
+**Linux/macOS:**
+```bash
+export GOOGLE_API_KEY="your_api_key_here"
+cd src
+python main.py < input.txt > run_log.txt
 ```
 
-## Dataset 
-https://yongfeng.me
+**Windows PowerShell:**
+```powershell
+$env:GOOGLE_API_KEY="your_api_key_here"
+cd src
+Get-Content .\input.txt | python .\main.py | Out-File -FilePath .\run_log.txt
+```
 
+## Dataset
 
-Alibaba E-commerce User Behavior Dataset: https://drive.google.com/file/d/14OtIC8eiDkzoWCTtaUZHcb7eB-bUmtTT/view
+The system uses the Alibaba E-commerce User Behavior Dataset:
+- **Source**: https://drive.google.com/file/d/14OtIC8eiDkzoWCTtaUZHcb7eB-bUmtTT/view
+- **Format**: CSV with 15 columns per row
+- **Size**: 100,000+ user interaction records
+- **Purpose**: Reinforcement learning-based recommender systems research
 
-# 📦 Alibaba Reinforcement Learning Dataset — Column Description
+## System Architecture
 
-Each line in the dataset contains **15 columns**, representing **a user request** and **50 items** returned in that request.  
-The dataset is designed for **reinforcement learning (RL)**-based recommender systems research.
+The system uses a LangGraph workflow with the following components:
 
----
+- **Data Load Node**: Efficiently loads and parses the Alibaba dataset
+- **Data Analysis Node**: Generates comprehensive statistical summaries
+- **Agent Node**: Uses Google's Gemini AI for intelligent data analysis
+- **Workflow Builder**: Orchestrates the entire process using LangGraph
 
-## 🧭 Overall Structure
+## Features
+
+- **Interactive Q&A**: Ask questions about the dataset in natural language
+- **Comprehensive Analytics**: Automatic generation of KPIs and insights
+- **Real-time Processing**: Efficient chunked data loading for large datasets
+- **AI-Powered Insights**: Leverages Google's Gemini AI for intelligent analysis
+
+## Dataset Structure
+
+Each line in the dataset contains **15 columns**, representing **a user request** and **50 items** returned in that request. The dataset is designed for **reinforcement learning (RL)**-based recommender systems research.
 
 | Column | Example Value | Description | Range |
 |--------|---------------|-------------|-------|
@@ -46,7 +76,7 @@ The dataset is designed for **reinforcement learning (RL)**-based recommender sy
 | is_terminal | 1 | This is the last page browsed | 0-0 |
 ---
 
-## 💡 RL Perspective
+## RL Perspective
 
 - **State Representation** → Columns **1–9** and **14**  
   These columns describe the **context and features** visible to the recommender system at each step.
@@ -57,26 +87,22 @@ The dataset is designed for **reinforcement learning (RL)**-based recommender sy
 - **Terminal Flag** → Column **15**  
   Indicates if this is the **end of a user session**, useful for episode termination in RL.
 
----
+## Usage Examples
 
-## 🧩 Example (Simplified Row)
+Once the system is running, you can ask questions like:
 
-| Column | Example Value | Description |
-|:-------|:---------------|:------------|
-| `page_id` | `4` | Page 4 out of 12 |
-| `hour` | `14` | User browsed at 2 PM |
-| `age_level` | `3` | User age group |
-| `gender` | `1` | Male |
-| `purchase_power` | `5` | High purchasing power |
-| `position_list` | `[0, 1, 2, 3, 4, ...]` | Positions of the 50 items |
-| `pred_ctr` | `[0.012, 0.008, 0.014, ...]` | Predicted click probabilities |
-| `pred_cvr` | `[0.004, 0.001, 0.006, ...]` | Predicted conversion rates |
-| `price_pred` | `[19.9, 49.0, 10.0, ...]` | Predicted item prices |
-| `is_click` | `[0, 1, 0, ...]` | Clicked items |
-| `is_cart` | `[0, 0, 1, ...]` | Added to cart |
-| `is_fav` | `[0, 0, 1, ...]` | Added to wishlist |
-| `purchase_amount` | `[0.0, 0.0, 12.0, ...]` | Purchase amounts |
-| `extra_feature` | `[0.45, 0.12, 0.22, ...]` | Optional feature |
-| `is_terminal` | `1` | This is the last page browsed |
+- "What are the overall KPIs for the dataset?"
+- "What are the top 3 age groups by total purchases?"
+- "How much revenue did we get from age_level 4 and gender 0?"
+- "What is the click-to-cart conversion rate for purchase_power 22?"
 
----
+Type `exit` to quit the application.
+
+## Technical Details
+
+The system processes data in chunks for efficiency and generates comprehensive reports including:
+- Purchase statistics and revenue metrics
+- User engagement patterns
+- Hourly activity analysis
+- Demographic insights
+- Item-level performance metrics

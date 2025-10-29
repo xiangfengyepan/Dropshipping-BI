@@ -4,8 +4,7 @@ from datetime import datetime
 import os
 import io
 
-# --- Column Name Constants ---
-# Define your schema here. This makes the code easier to maintain.
+# Column Name Constants
 
 # User Profile Columns
 AGE_COL = 'age_level'
@@ -31,9 +30,7 @@ FAV_COL = 'added_to_fav'
 PURCHASE_COL = 'purchase_amount'
 
 
-# ==============================================================================
 # MAIN FUNCTION FOR AGENT
-# ==============================================================================
 
 def summarize_findings(df, output_path="summary_report.txt"):    
     if os.path.dirname(output_path):
@@ -46,8 +43,7 @@ def summarize_findings(df, output_path="summary_report.txt"):
     ]
 
     try:
-        # --- Pre-calculate row-wise statistics for performance ---
-        # This is much faster than .apply() inside aggregations
+        # Pre-calculate row-wise statistics for performance
         
         # Calculate sums for list-based columns
         if CLICK_COL in df.columns:
@@ -73,7 +69,7 @@ def summarize_findings(df, output_path="summary_report.txt"):
         if PRICE_COL in df.columns:
             df['avg_price'] = df[PRICE_COL].apply(safe_mean)
 
-        # --- Overall Metrics ---
+        # Overall Metrics
         total_rows = len(df)
         total_pages = df[PAGE_COL].nunique() if PAGE_COL in df.columns else "N/A"
         
@@ -90,7 +86,7 @@ def summarize_findings(df, output_path="summary_report.txt"):
             f"Unique user profiles: {total_users}",
         ])
 
-        # --- Purchase Statistics ---
+        # Purchase Statistics
         if 'purchase_sum' in df.columns and total_users != "N/A":
             total_purchases = df['purchase_count'].sum()
             total_spent = df['purchase_sum'].sum()
@@ -106,7 +102,7 @@ def summarize_findings(df, output_path="summary_report.txt"):
                 f"  Median spend on a single page: ¥{df['purchase_sum'].median():.2f}",
             ])
 
-        # --- Engagement Statistics ---
+        # Engagement Statistics
         if 'total_clicks' in df.columns and total_users != "N/A":
             total_clicks = df['total_clicks'].sum()
             total_carts = df['total_carts'].sum()
@@ -122,7 +118,7 @@ def summarize_findings(df, output_path="summary_report.txt"):
                 f"  Purchases per user profile (avg): {total_purchases / max(total_users, 1):.2f}",
             ])
 
-        # --- Hourly Activity ---
+        # Hourly Activity
         if HOUR_COL in df.columns and 'total_clicks' in df.columns:
             hour_activity = df.groupby(HOUR_COL)['total_clicks'].sum()
             top_hours = hour_activity.sort_values(ascending=False).head(5)
@@ -130,7 +126,7 @@ def summarize_findings(df, output_path="summary_report.txt"):
             for hour, val in top_hours.items():
                 lines.append(f"  Hour {hour}: {val:,} clicks")
 
-        # --- Top User Demographics ---
+        # Top User Demographics
         if 'total_clicks' in df.columns and all(c in df.columns for c in user_profile_cols):
             df["total_actions"] = df['total_clicks'] + df['purchase_count']
             top_users = df.groupby(user_profile_cols)["total_actions"].sum().sort_values(ascending=False).head(5)
@@ -138,7 +134,7 @@ def summarize_findings(df, output_path="summary_report.txt"):
             for idx, val in top_users.items():
                 lines.append(f"  {idx}: {val:,} total actions")
 
-        # --- Item-Level Statistics (Distribution of Page-Level Averages) ---
+        # Item-Level Statistics (Distribution of Page-Level Averages)
         lines.append("")
         lines.append("Item-Level Statistics (Distribution of Page-Level Averages):")
         if 'avg_ctr' in df.columns:
@@ -161,7 +157,7 @@ def summarize_findings(df, output_path="summary_report.txt"):
         print(f"[ERROR] Failed to generate full summary: {e}")
         lines.append(f"\n[ERROR] Summary generation failed: {e}")
 
-    # --- Save to file and return ---
+    # Save to file and return
     summary_text = "\n".join(lines)
     try:
         with open(output_path, "w", encoding="utf-8") as f:
@@ -173,9 +169,7 @@ def summarize_findings(df, output_path="summary_report.txt"):
     return summary_text
 
 
-# ==============================================================================
 # HELPER FUNCTIONS FOR EDA & DEBUGGING
-# ==============================================================================
 
 def summarize_dataset(df, sample_index=0):
     try:
@@ -249,7 +243,7 @@ def describe_dataset_detailed(df, outlier_threshold=99.9):
 
     for col in df.columns:
         if col.startswith('total_') or col.startswith('avg_'):
-             continue # Skip columns created by summarize_findings
+             continue
              
         try:
             sample = df.iloc[0][col]
@@ -306,9 +300,7 @@ def describe_dataset_detailed(df, outlier_threshold=99.9):
             print(f"[ERROR] Could not describe column {col}: {e}")
 
 
-# ==============================================================================
 # EXAMPLE USAGE
-# ==============================================================================
 
 if __name__ == "__main__":
     # Create a small, fake DataFrame that matches the schema
@@ -335,9 +327,9 @@ if __name__ == "__main__":
         PRICE_COL: [create_list(100, 50) for _ in range(num_rows)],
         EXTRA_COL: [create_list(0, 50) for _ in range(num_rows)],
         CLICK_COL: [create_int_list(1, 50) for _ in range(num_rows)],
-        CART_COL: [create_int_list(0, 50) for _ in range(num_rows)], # 0 = rare
-        FAV_COL: [create_int_list(0, 50) for _ in range(num_rows)], # 0 = rare
-        PURCHASE_COL: [np.array(create_int_list(0, 50)) * create_list(1, 50) for _ in range(num_rows)], # 0 = rare
+        CART_COL: [create_int_list(0, 50) for _ in range(num_rows)],
+        FAV_COL: [create_int_list(0, 50) for _ in range(num_rows)],
+        PURCHASE_COL: [np.array(create_int_list(0, 50)) * create_list(1, 50) for _ in range(num_rows)],
     }
     
     dummy_df = pd.DataFrame(data)

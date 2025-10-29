@@ -4,7 +4,7 @@ import google.generativeai as genai
 from data_load_node import ALIBABA_DATASET_HEADER_INFO
 from google.api_core.exceptions import DeadlineExceeded
 
-# === Load environment variables ===
+# Load environment variables
 load_dotenv()
 API_KEY = os.getenv("GOOGLE_API_KEY")
 if not API_KEY:

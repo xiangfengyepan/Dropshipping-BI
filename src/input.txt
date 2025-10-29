@@ -1,0 +1,5 @@
+What are the overall KPIs for the dataset?
+What are the top 3 age groups by total purchases?
+How much revenue did we get from age_level 4 and gender 0?
+What is the click-to-cart conversion rate for purchase_power 22?
+exit

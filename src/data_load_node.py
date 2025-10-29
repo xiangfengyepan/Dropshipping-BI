@@ -2,7 +2,6 @@ import pandas as pd
 import numpy as np
 from tqdm import tqdm
 
-# Helper functions
 def parse_list(value, dtype=float):
     if pd.isna(value) or value == "":
         return np.array([], dtype=dtype)
@@ -27,7 +26,6 @@ column 15: To indicate whether the current page is the last page browsed by the 
 So column 1-9,14 can be used to generate **state** in the paper. Column 10-13 can be used to calclulate the **reward** in the paper. Column 15 represents the **terminal** indicator of RL in the paper.
 """
 
-# Load dataset efficiently
 def load_alibaba_dataset(path, chunksize=10000, chunk_to_extract=None):
     col_names = [
         'page_id', 'hour', 'age_level', 'gender', 'purchase_power',
