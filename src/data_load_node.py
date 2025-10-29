@@ -11,53 +11,75 @@ def parse_list(value, dtype=float):
     except Exception:
         return np.array([], dtype=dtype)
 
-ALIBABA_DATASET_HEADER_INFO = """
-Detailed format of the dataset is as follows. Each line of the dataset contains 15 columns. The meaning of each column is:
-column 1: The id of returned page for the current request, which ranges from 0 to 11. Note that for each page, we return 50 items to the user.
-column 2: The hour when the request is launched by the user, in 24hr format, e.g., 2 means 2am, 14 means 2pm.
-column 3-5: The features used to profile the user which includes age-level, gender and the level of purchase power. Note that for anonymous purpose, we do not provide detailed ID for each user, instead, we use tuple [age-level, gender, purchase power] to represent a user.
-column 6-14: The item-sepcific features/labels. We concat the values of 50 returned items belonging to a request toghether to form a list and separat them by comma.
-More specifically:
-column 6: The concatenated list of **position** for each item in the returned list, which ranges from 0 to 49.
-column 7: The concatenated list of **predicted CTR** for each item.
-column 8: The concatenated list of **predicted CVR** for each item.
-column 9: The concatenated list of **predicted price** for each item.
-column 10: The concatenated list of **a specific feature** for each item.
-column 11: The concatenated list of **is_clicked** for each item, where 1 means the item is clicked, 0 otherwise.
-column 12: The concatenated list of **added_to_cart** for each item, where 1 means the item is added to cart, 0 otherwise.
-column 13: The concatenated list of **added_to_fav** for each item, where 1 means the item is added to favorite list, 0 otherwise.
-column 14: The concatenated list of **purchase_amount** for each item, where 0 means no purchase.
-column 15: **is_terminal**: 1 means this is the last page browsed by the user in this session, 0 otherwise.
-"""
+# --- Column Name Constants ---
 
-# Column name constants
-# User profile
+# Context & User Profile
+PAGE_ID_COL = 'page_id'
+HOUR_COL = 'hour'
 AGE_COL = 'age_level'
 GENDER_COL = 'gender'
 POWER_COL = 'purchase_power'
-HOUR_COL = 'hour'
 
-# Reward list columns
+# Item Features (Lists)
+POSITION_COL = 'position_list'
+CTR_COL = 'pred_ctr'
+CVR_COL = 'pred_cvr'
+PRICE_COL = 'price_pred'
+FEATURE_COL = 'extra_feature' # 'a specific feature' from docs
+
+# Item Rewards / Labels (Lists)
 CLICK_COL = 'is_clicked'
 CART_COL = 'added_to_cart'
 FAV_COL = 'added_to_fav'
 PURCHASE_COL = 'purchase_amount'
 
+# Metadata
+TERMINAL_COL = 'is_terminal'
+
+
+# Use f-string to insert constants directly into the documentation
+ALIBABA_DATASET_HEADER_INFO = f"""
+Detailed format of the dataset is as follows. Each line of the dataset contains 15 columns. The meaning of each column is:
+column 1: {PAGE_ID_COL} - The id of returned page for the current request, which ranges from 0 to 11. Note that for each page, we return 50 items to the user.
+column 2: {HOUR_COL} - The hour when the request is launched by the user, in 24hr format, e.g., 2 means 2am, 14 means 2pm.
+column 3-5: The features used to profile the user which includes {AGE_COL}, {GENDER_COL} and {POWER_COL}. Note that for anonymous purpose, we do not provide detailed ID for each user, instead, we use tuple [{AGE_COL}, {GENDER_COL}, {POWER_COL}] to represent a user.
+column 6-14: The item-specific features/labels. We concat the values of 50 returned items belonging to a request together to form a list and separate them by comma.
+More specifically:
+column 6: The concatenated list of **{POSITION_COL}** for each item in the returned list, which ranges from 0 to 49.
+column 7: The concatenated list of **{CTR_COL}** for each item.
+column 8: The concatenated list of **{CVR_COL}** for each item.
+column 9: The concatenated list of **{PRICE_COL}** for each item.
+column 10: The concatenated list of **{FEATURE_COL}** for each item.
+column 11: The concatenated list of **{CLICK_COL}** for each item, where 1 means the item is clicked, 0 otherwise.
+column 12: The concatenated list of **{CART_COL}** for each item, where 1 means the item is added to cart, 0 otherwise.
+column 13: The concatenated list of **{FAV_COL}** for each item, where 1 means the item is added to favorite list, 0 otherwise.
+column 14: The concatenated list of **{PURCHASE_COL}** for each item, where 0 means no purchase.
+column 15: **{TERMINAL_COL}**: 1 means this is the last page browsed by the user in this session, 0 otherwise.
+"""
+
+
 def load_alibaba_dataset(path: str, chunksize=1000, chunk_to_extract=100) -> pd.DataFrame:
+    # Use constants to define the column names
     col_names = [
-        'page_id', 'hour', 'age_level', 'gender', 'purchase_power',
-        'position_list', 'pred_ctr', 'pred_cvr', 'price_pred', 'extra_feature',
-        'is_clicked', 'added_to_cart', 'added_to_fav', 'purchase_amount', 'is_terminal'
+        PAGE_ID_COL, HOUR_COL, AGE_COL, GENDER_COL, POWER_COL,
+        POSITION_COL, CTR_COL, CVR_COL, PRICE_COL, FEATURE_COL,
+        CLICK_COL, CART_COL, FAV_COL, PURCHASE_COL, TERMINAL_COL
     ]
 
-    list_columns_int = ['position_list', 'is_clicked', 'added_to_cart', 'added_to_fav']
-    list_columns_float = ['pred_ctr', 'pred_cvr', 'price_pred', 'purchase_amount', 'extra_feature']
+    # Use constants to define which columns to parse as lists
+    list_columns_int = [POSITION_COL, CLICK_COL, CART_COL, FAV_COL]
+    list_columns_float = [CTR_COL, CVR_COL, PRICE_COL, PURCHASE_COL, FEATURE_COL]
 
     df_list = []
 
     # Count total lines efficiently
-    with open(path, "r", encoding="utf-8") as f:
-        total_lines = sum(1 for _ in f)
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            total_lines = sum(1 for _ in f)
+    except FileNotFoundError:
+        print(f"Error: File not found at path: {path}")
+        return pd.DataFrame()
+        
     total_chunks = total_lines // chunksize + 1
 
     # If chunk_to_extract specified, cap total_chunks for tqdm
@@ -84,7 +106,9 @@ def load_alibaba_dataset(path: str, chunksize=1000, chunk_to_extract=100) -> pd.
         df_list.append(chunk)
 
     if not df_list:
-        raise ValueError("No data was loaded. Check file path and format.")
+        # This will now also catch the FileNotFoundError case
+        print("No data was loaded. Check file path, format, or chunk_to_extract settings.")
+        return pd.DataFrame()
 
     df = pd.concat(df_list, ignore_index=True)
 
@@ -92,7 +116,7 @@ def load_alibaba_dataset(path: str, chunksize=1000, chunk_to_extract=100) -> pd.
     
     # Pre-computation step
     print("Pre-computing row-level metrics...")
-    # Calculate row-wise sums from the lists
+    # This section already uses the constants correctly
     df['total_clicks'] = df[CLICK_COL].apply(np.sum)
     df['total_cart'] = df[CART_COL].apply(np.sum)
     df['total_fav'] = df[FAV_COL].apply(np.sum)
