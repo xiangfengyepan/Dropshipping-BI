@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 from typing import Optional 
 from data_load_node import AGE_COL, GENDER_COL, POWER_COL, HOUR_COL
 
+# --- Tool 1: Get Overall KPIs ---
 
 class GetOverallKPIs(BaseModel):
     pass  # No arguments needed for this tool
@@ -34,7 +35,8 @@ def _get_overall_kpis(df: pd.DataFrame) -> str:
     except Exception as e:
         return json.dumps({"error": str(e)})
 
- 
+
+# --- Tool 2: Get Activity by Grouping ---
 
 class GetActivityByGrouping(BaseModel):
     group_by_col: str = Field(
@@ -59,11 +61,25 @@ def _get_activity_by_grouping(df: pd.DataFrame, group_by_col: str, metric_col: s
         # Validate inputs (already done by Pydantic/LLM, but good practice)
         if group_by_col not in [AGE_COL, GENDER_COL, POWER_COL, HOUR_COL]:
             return json.dumps({"error": f"Invalid group_by_col: {group_by_col}"})
-        if metric_col not in ['total_clicks', 'total_cart', 'total_purchase', 'total_fav', 'total_actions']:
-            return json.dumps({"error": f"Invalid metric_col: {metric_col}"})
+        
+        # --- NEW: Normalization Map for metric_col ---
+        metric_map = {
+            "clicks": "total_clicks", "click": "total_clicks", "total_clicks": "total_clicks",
+            "cart": "total_cart", "carts": "total_cart", "total_cart": "total_cart",
+            "purchase": "total_purchase", "purchases": "total_purchase", "revenue": "total_purchase", "total_purchase": "total_purchase",
+            "fav": "total_fav", "favs": "total_fav", "favorites": "total_fav", "total_fav": "total_fav",
+            "actions": "total_actions", "action": "total_actions", "total_actions": "total_actions"
+        }
+        
+        # Normalize the metric_col
+        metric_col_normalized = metric_map.get(metric_col.lower())
+        
+        if not metric_col_normalized:
+            return json.dumps({"error": f"Invalid metric_col: '{metric_col}'. Must be one of {list(metric_map.keys())}"})
+        # --- END NEW ---
 
         # Perform the analysis
-        grouped_data = df.groupby(group_by_col)[metric_col].sum().nlargest(top_n_int)
+        grouped_data = df.groupby(group_by_col)[metric_col_normalized].sum().nlargest(top_n_int)
         
         # Return as a JSON string
         return grouped_data.to_json(orient="index")
@@ -94,20 +110,41 @@ def _get_filtered_activity(df: pd.DataFrame, filter_col_1: str, filter_value_1: 
         if filtered_df.empty:
             return json.dumps({"segment_description": f"{filter_col_1} == {filter_value_1}" + (f" AND {filter_col_2} == {filter_value_2}" if filter_col_2 else ""), "result": 0, "message": "No data found for this segment."})
 
+        # --- NEW: Normalization Map for metric_col ---
+        metric_map = {
+            "clicks": "total_clicks", "click": "total_clicks", "total_clicks": "total_clicks",
+            "cart": "total_cart", "carts": "total_cart", "total_cart": "total_cart",
+            "purchase": "total_purchase", "purchases": "total_purchase", "revenue": "total_purchase", "total_purchase": "total_purchase",
+            "fav": "total_fav", "favs": "total_fav", "favorites": "total_fav", "total_fav": "total_fav",
+            "actions": "total_actions", "action": "total_actions", "total_actions": "total_actions"
+        }
+        
+        # Normalize the metric_col
+        metric_col_normalized = metric_map.get(metric_col.lower())
+        
+        if not metric_col_normalized:
+            return json.dumps({"error": f"Invalid metric_col: '{metric_col}'. Must be one of {list(metric_map.keys())}"})
+        # --- END NEW ---
+
         # Calculate the metric
-        result = filtered_df[metric_col].sum()
+        result = filtered_df[metric_col_normalized].sum()
         
         return json.dumps({
             "segment_description": f"{filter_col_1} == {filter_value_1}" + (f" AND {filter_col_2} == {filter_value_2}" if filter_col_2 else ""),
-            "metric": metric_col,
+            "metric": metric_col_normalized,
             "result": float(result) # Ensure it's a JSON-friendly type
         })
     except Exception as e:
         return json.dumps({"error": str(e)})
 
- 
+
+# --- NEW Tool 4: Get Conversion Rate ---
 
 class GetConversionRate(BaseModel):
+    """
+    Calculates the conversion rate between a starting action (e.g., 'total_clicks') 
+    and an ending action (e.g., 'total_cart'). Can be optionally filtered for a specific segment.
+    """
     start_action: str = Field(..., description="The initial action metric.", enum=['total_clicks', 'total_cart'])
     end_action: str = Field(..., description="The final action metric.", enum=['total_cart', 'total_purchase', 'total_fav'])
     
@@ -116,6 +153,7 @@ class GetConversionRate(BaseModel):
     filter_value: Optional[int] = Field(None, description="The value to filter for.")
 
 def _get_conversion_rate(df: pd.DataFrame, start_action: str, end_action: str, filter_col: Optional[str] = None, filter_value: Optional[int] = None) -> str:
+    """Implements the GetConversionRate tool."""
     try:
         target_df = df
         segment_description = "Global"
@@ -127,10 +165,27 @@ def _get_conversion_rate(df: pd.DataFrame, start_action: str, end_action: str, f
 
         if target_df.empty:
             return json.dumps({"segment": segment_description, "rate": 0, "message": "No data found for this segment."})
+            
+        # --- NEW: Normalization Map for actions ---
+        action_map = {
+            "clicks": "total_clicks", "click": "total_clicks", "total_clicks": "total_clicks",
+            "cart": "total_cart", "carts": "total_cart", "total_cart": "total_cart",
+            "purchase": "total_purchase", "purchases": "total_purchase", "total_purchase": "total_purchase",
+            "fav": "total_fav", "favs": "total_fav", "favorites": "total_fav", "total_fav": "total_fav"
+        }
+        
+        # Normalize the action names
+        start_action_norm = action_map.get(start_action.lower())
+        end_action_norm = action_map.get(end_action.lower())
+        
+        if not start_action_norm or not end_action_norm:
+            invalid_action = start_action if not start_action_norm else end_action
+            return json.dumps({"error": f"Invalid action name: '{invalid_action}'. Must be one of {list(action_map.keys())}"})
+        # --- END NEW ---
 
         # Sum the actions
-        total_start_actions = target_df[start_action].sum()
-        total_end_actions = target_df[end_action].sum()
+        total_start_actions = target_df[start_action_norm].sum()
+        total_end_actions = target_df[end_action_norm].sum()
 
         # Calculate rate
         rate = 0.0
@@ -139,8 +194,8 @@ def _get_conversion_rate(df: pd.DataFrame, start_action: str, end_action: str, f
 
         return json.dumps({
             "segment": segment_description,
-            "start_action": start_action,
-            "end_action": end_action,
+            "start_action": start_action_norm,
+            "end_action": end_action_norm,
             "total_start": int(total_start_actions),
             "total_end": int(total_end_actions),
             "conversion_rate": float(rate)
@@ -163,4 +218,3 @@ tool_implementations = {
     "GetFilteredActivity": _get_filtered_activity,
     "GetConversionRate": _get_conversion_rate
 }
-
