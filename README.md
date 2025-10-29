@@ -12,33 +12,23 @@ Business Intelligence assistant for the Alibaba e-commerce user behavior dataset
 - Python 3.10+
 - Google Gemini API key
 
-## Setup
-1) Clone and enter the project directory.
-2) Create a `.env` file next to `src/` with:
-```
-GOOGLE_API_KEY=your_api_key_here
-```
-or just run in PowerShell:
-```
-$env:GOOGLE_API_KEY="your_api_key_here"
-``` 
-or in Linux
-```
+### Running the Application
+**Linux/macOS:**
+```bash
 export GOOGLE_API_KEY="your_api_key_here"
-```
-3) Install dependencies:
-- Linux/macOS:
-```sh
 cd src
 ./run
 ```
-- Windows PowerShell:
+
+**Windows PowerShell:**
 ```powershell
+$env:GOOGLE_API_KEY="your_api_key_here"
+pip install -r src/requirements.txt
 cd src
 Get-Content .\input.txt | python .\main.py | Out-File -FilePath .\run_log.txt
 ```
 
-## Running
+## Example of Running
 - Prepare `src/input.txt` with one or more questions. Example:
 ```
 What are the overall KPIs?
