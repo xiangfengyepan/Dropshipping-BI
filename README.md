@@ -56,7 +56,6 @@ src/
   agent_node.py
   analysis_tools.py
   data_load_node.py
-  data_analysis_node.py
   workflow_builder.py
   main.py
   input.txt
